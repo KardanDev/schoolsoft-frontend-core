@@ -34,7 +34,7 @@ Build the backend and migrate the local Compose database before running Playwrig
 
 Create a Vercel project with Next.js and Node.js 24. Set its production variables `API_ORIGIN` to the Cloud Run URL, `WEB_ORIGIN` to the canonical HTTPS web origin, and `API_GATEWAY_KEY` to the same value as Secret Manager. Use origins without trailing slashes.
 
-Set `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN` for server and browser error reporting. For source map uploads, also set `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` for the Vercel build. Sentry excludes request contents and credentials from events.
+Set `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN` for server and browser error reporting. Follow the [web release runbook](docs/RELEASES.md#configure-releases) to enable source map uploads during the production build. Sentry excludes request contents and credentials from events.
 
 The [GitHub Actions workflow](.github/workflows/ci-cd.yml) runs lint, types, unit tests and the Next.js build. Configure these repository variables and secrets for the browser and release jobs:
 

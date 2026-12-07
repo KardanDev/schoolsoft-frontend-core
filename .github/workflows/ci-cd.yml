@@ -126,3 +126,5 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: bash scripts/deploy-vercel.sh
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
