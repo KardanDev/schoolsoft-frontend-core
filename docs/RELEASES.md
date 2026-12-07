@@ -15,7 +15,7 @@ Use GitHub Actions as the production release owner. Keep Vercel Git auto-deploy 
 | `VERCEL_TOKEN` | GitHub Actions secret for the Vercel deployment credential. An environment secret is scoped to the production job. Repository secrets also work. |
 | `ENABLE_PRODUCTION_DEPLOY` | Repository variable. Set to `true` after the Vercel release credential and production variables are ready. |
 
-Vercel production settings include `API_ORIGIN`, `WEB_ORIGIN` and `API_GATEWAY_KEY`. Match the gateway credential to the API Secret Manager version. For web reporting, set `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN`. For source maps, configure `SENTRY_ORG`, `SENTRY_PROJECT` and the build-only `SENTRY_AUTH_TOKEN` in Vercel. Any build with changed public environment variables needs a new deployment.
+Vercel production settings include `API_ORIGIN`, `WEB_ORIGIN` and `API_GATEWAY_KEY`. Match the gateway credential to the API Secret Manager version. For web reporting, set `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN`. For source maps, set `SENTRY_ORG` and `SENTRY_PROJECT` in Vercel production settings and add `SENTRY_AUTH_TOKEN` as a secret in the GitHub Actions `production` environment. The release job builds the app and uploads source maps from the GitHub runner. Any build with changed public environment variables needs a new deployment.
 
 ## Release a change
 

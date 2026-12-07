@@ -15,8 +15,13 @@ require_current_main() {
 }
 
 check_sign_in_page() {
-  if ! grep -Fq 'Access your SchoolSoft organizations.' <<< "$1"; then
-    printf 'The smoke test did not find the SchoolSoft sign-in page.\n' >&2
+  local label=$1 status=$2 page=$3
+  if [[ "$status" != 200 ]]; then
+    printf '%s sign-in page returned HTTP %s. Expected 200.\n' "$label" "$status" >&2
+    return 1
+  fi
+  if ! grep -Fq 'Access your SchoolSoft organizations.' "$page"; then
+    printf '%s returned HTTP 200 without the SchoolSoft sign-in page.\n' "$label" >&2
     return 1
   fi
 }
@@ -32,15 +37,19 @@ if [[ "$candidate_url" != https://*.vercel.app ]]; then
   exit 1
 fi
 printf '[Candidate deploy](%s) for commit `%s`.\n' "$candidate_url" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
-candidate_page=$("${vercel[@]}" curl / --deployment "$candidate_url" -- --fail --silent --show-error --max-time 25)
-check_sign_in_page "$candidate_page"
+smoke_page=$(mktemp)
+trap 'rm -f "$smoke_page"' EXIT
+curl_options=(--silent --show-error --connect-timeout 8 --max-time 25)
+candidate_status=$("${vercel[@]}" curl "$candidate_url/" -- "${curl_options[@]}" \
+  --output "$smoke_page" --write-out '%{http_code}')
+check_sign_in_page Candidate "$candidate_status" "$smoke_page"
 require_current_main
 
 "${vercel[@]}" promote "$candidate_url" --yes
-production_page=$(curl --fail --silent --show-error --retry 5 --retry-delay 2 \
-  --connect-timeout 8 --max-time 25 "$WEB_ORIGIN")
-check_sign_in_page "$production_page"
-status=$(curl --silent --show-error --connect-timeout 8 --max-time 25 \
+production_status=$(curl "${curl_options[@]}" --retry 5 --retry-delay 2 \
+  --output "$smoke_page" --write-out '%{http_code}' "$WEB_ORIGIN")
+check_sign_in_page Production "$production_status" "$smoke_page"
+status=$(curl "${curl_options[@]}" \
   --output /dev/null --write-out '%{http_code}' "$WEB_ORIGIN/api/organizations/release-smoke/overview")
 if [[ "$status" != 401 ]]; then
   printf 'Expected HTTP 401 for a signed-out dashboard request. Got %s.\n' "$status" >&2
