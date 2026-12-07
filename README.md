@@ -2,6 +2,8 @@
 
 Next.js App Router frontend with the default HeroUI theme and Lucide icons. The sample workspace covers account access, organization creation and switching, a member count, role display, and a gated test email action. TanStack Form handles form state, TanStack Query refreshes tenant-scoped data, and next-safe-action validates mutations.
 
+Use the [contribution guide](CONTRIBUTING.md) for local checks, commits, pull requests and API compatibility testing. The [release runbook](docs/RELEASES.md) covers Vercel and recovery.
+
 ## Run locally
 
 Start the [API and its data stores](../backend/README.md) first. Create `.env.local` from [.env.example](.env.example). Use the same `WEB_ORIGIN` and optional `API_GATEWAY_KEY` as the API.
@@ -46,4 +48,4 @@ The [GitHub Actions workflow](.github/workflows/ci-cd.yml) runs lint, types, uni
 | `WEB_ORIGIN` | Repository variable used by the post-deploy smoke test. |
 | `ENABLE_PRODUCTION_DEPLOY` | Repository variable. Set it to `true` after configuration. |
 
-Use `main` as the release branch. Disable Vercel’s automatic Git deployment for the project when this workflow owns releases. The Vercel release runs after the web checks and the browser job with the real API pass. [Vercel external pipelines](https://vercel.com/docs/git/external-pipelines)
+Use `main` as the release branch. Disable Vercel’s automatic Git deployment for the project when this workflow owns releases. The Vercel release runs after the web checks and the browser job with the real API pass. It checks a production candidate before assigning the live domain. [Vercel external pipelines](https://vercel.com/docs/git/external-pipelines)
