@@ -1,69 +1,66 @@
-import Image from "next/image";
+import { Card, Chip } from "@heroui/react";
+import { ArrowRight, Building2 } from "lucide-react";
+import Link from "next/link";
+import { getWorkspace } from "@/lib/server-api";
+import { AuthForm } from "./components/auth-form";
+import { Brand } from "./components/brand";
+import { OrganizationForm } from "./components/organization-form";
+import { WorkspaceHeader } from "./components/workspace-header";
 
-export default function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const workspace = await getWorkspace();
+  if ("allowSignup" in workspace) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-6xl flex-col items-center justify-center gap-7 px-5 py-14">
+        <Brand />
+        <AuthForm allowSignup={workspace.allowSignup} requireVerification={workspace.requireVerification}
+          verificationError={Boolean((await searchParams).error)} />
+      </main>
+    );
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+    <>
+      <WorkspaceHeader name={workspace.viewer.name} />
+      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+        <h1 className="text-3xl font-semibold tracking-tight">Organizations</h1>
+        <p className="mt-2 text-sm text-muted">Open an organization or create a new workspace.</p>
+        <div className="mt-8 grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
+          <Card className="p-5">
+            <Card.Header>
+              <Card.Title>My organizations</Card.Title>
+            </Card.Header>
+            <Card.Content>
+              {workspace.organizations.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-border p-5 text-sm text-muted">
+                  Your organizations will appear here when you create or join one.
+                </p>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {workspace.organizations.map((organization) => (
+                    <li key={organization.id}>
+                      <Link href={`/org/${organization.slug}`}
+                        className="flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-default">
+                        <Building2 size={18} className="shrink-0 text-muted" aria-hidden="true" />
+                        <span className="min-w-0 flex-1 wrap-break-word font-medium">{organization.name}</span>
+                        <Chip size="sm" variant="soft">{organization.role}</Chip>
+                        <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card.Content>
+          </Card>
+          <Card className="p-5">
+            <Card.Header>
+              <Card.Title>Create an organization</Card.Title>
+              <Card.Description>The slug becomes part of its dashboard URL.</Card.Description>
+            </Card.Header>
+            <Card.Content><OrganizationForm /></Card.Content>
+          </Card>
         </div>
       </main>
-    </div>
+    </>
   );
 }
