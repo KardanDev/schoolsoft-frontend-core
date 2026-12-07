@@ -45,7 +45,33 @@ candidate_status=$("${vercel[@]}" curl "$candidate_url/" -- "${curl_options[@]}"
 check_sign_in_page Candidate "$candidate_status" "$smoke_page"
 require_current_main
 
-"${vercel[@]}" promote "$candidate_url" --yes
+vercel_api='https://api.vercel.com'
+vercel_auth=(--header "Authorization: Bearer $VERCEL_TOKEN")
+team="teamId=$VERCEL_ORG_ID"
+candidate_host=${candidate_url#https://}
+candidate_id=$(curl "${curl_options[@]}" --fail "${vercel_auth[@]}" \
+  "$vercel_api/v13/deployments/$candidate_host?$team" \
+  | jq -er --arg project "$VERCEL_PROJECT_ID" --arg host "$candidate_host" --arg sha "$GITHUB_SHA" \
+    'select((.projectId // .project.id) == $project and .url == $host and .target == "production"
+      and .readyState == "READY" and .meta.githubCommitSha == $sha) | .id')
+curl "${curl_options[@]}" --fail "${vercel_auth[@]}" --header 'Content-Type: application/json' \
+  --data '{}' --output /dev/null "$vercel_api/v10/projects/$VERCEL_PROJECT_ID/promote/$candidate_id?$team"
+
+production_host=${WEB_ORIGIN#https://}
+production_host=${production_host%/}
+alias_url="$vercel_api/v4/aliases/$production_host?$team&projectId=$VERCEL_PROJECT_ID"
+for attempt in {1..12}; do
+  if curl "${curl_options[@]}" --fail "${vercel_auth[@]}" "$alias_url" \
+    | jq -e --arg id "$candidate_id" '.deploymentId == $id' > /dev/null; then
+    break
+  fi
+  if [[ "$attempt" == 12 ]]; then
+    printf 'The production domain did not move to deployment %s.\n' "$candidate_id" >&2
+    exit 1
+  fi
+  sleep 5
+done
+
 production_status=$(curl "${curl_options[@]}" --retry 5 --retry-delay 2 \
   --output "$smoke_page" --write-out '%{http_code}' "$WEB_ORIGIN")
 check_sign_in_page Production "$production_status" "$smoke_page"
@@ -55,4 +81,4 @@ if [[ "$status" != 401 ]]; then
   printf 'Expected HTTP 401 for a signed-out dashboard request. Got %s.\n' "$status" >&2
   exit 1
 fi
-printf '\n[Production website](%s) serves this deployment.\n' "$WEB_ORIGIN" >> "$GITHUB_STEP_SUMMARY"
+printf '\n[Production website](%s) serves deployment `%s`.\n' "$WEB_ORIGIN" "$candidate_id" >> "$GITHUB_STEP_SUMMARY"
