@@ -100,4 +100,4 @@ jobs:
       - run: npx --yes vercel@68.6.0 build --prod --token "$VERCEL_TOKEN"
       - run: npx --yes vercel@68.6.0 deploy --prebuilt --prod --token "$VERCEL_TOKEN"
       - name: Smoke test web-to-API connection
-        run: curl --fail --silent --show-error --retry 5 --retry-delay 2 "$WEB_ORIGIN" | grep -q 'Sign in'
+        run: grep -Fq 'Sign in' <<< "$(curl --fail --silent --show-error --retry 5 --retry-delay 2 "$WEB_ORIGIN")"

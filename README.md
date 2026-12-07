@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SchoolSoft web
 
-## Getting Started
+Next.js App Router frontend with the default HeroUI theme and Lucide icons. The sample workspace covers account access, organization creation and switching, a member count, role display, and a gated test email action. TanStack Form handles form state, TanStack Query refreshes tenant-scoped data, and next-safe-action validates mutations.
 
-First, run the development server:
+## Run locally
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
+Start the [API and its data stores](../backend/README.md) first. Create `.env.local` from [.env.example](.env.example). Use the same `WEB_ORIGIN` and optional `API_GATEWAY_KEY` as the API.
+
+~~~sh
+pnpm install --frozen-lockfile
 pnpm dev
-# or
-bun dev
-```
+~~~
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`. Sign in or create a development account, create an organization, and open its dashboard at `/org/<slug>`. Use **All organizations** to switch between workspaces.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Browser requests use the same web origin. Next.js forwards only the used auth routes, keeps the session cookie HTTP-only, and calls the API from the server. The organization dashboard renders from a private server request. Its browser refresh uses a query key scoped by the account and tenant. The underlying API checks the current role on every write.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Verify
 
-## Learn More
+~~~sh
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm exec playwright install chromium
+pnpm test:e2e
+~~~
 
-To learn more about Next.js, take a look at the following resources:
+Build the backend and migrate the local Compose database before running Playwright. Stop any dev servers listening on ports 3000 and 4000. Playwright starts both apps using test configuration and runs through them in Chromium. Use a disposable database for this suite. Set `SCHOOLSOFT_BACKEND_PATH` if the API checkout is somewhere other than `../backend`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploy to Vercel
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Create a Vercel project with Next.js and Node.js 24. Set its production variables `API_ORIGIN` to the Cloud Run URL, `WEB_ORIGIN` to the canonical HTTPS web origin, and `API_GATEWAY_KEY` to the same value as Secret Manager. Use origins without trailing slashes.
 
-## Deploy on Vercel
+Set `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN` for server and browser error reporting. For source map uploads, also set `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` for the Vercel build. Sentry excludes request contents and credentials from events.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The [GitHub Actions workflow](.github/workflows/ci-cd.yml) runs lint, types, unit tests and the Next.js build. Configure these repository variables and secrets for the browser and release jobs:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Name | Configuration |
+| --- | --- |
+| `SCHOOLSOFT_BACKEND_REPOSITORY` | Backend repository in `owner/name` form. |
+| `SCHOOLSOFT_BACKEND_REF` | Optional branch or ref for the browser tests. Defaults to `main`. |
+| `SCHOOLSOFT_BACKEND_READ_TOKEN` | Read-only repository token if the web workflow needs access to a private backend. |
+| `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` | Repository variables for the Vercel account or team and project. |
+| `VERCEL_TOKEN` | Deployment token stored as a secret in the GitHub `production` environment. |
+| `WEB_ORIGIN` | Repository variable used by the post-deploy smoke test. |
+| `ENABLE_PRODUCTION_DEPLOY` | Repository variable. Set it to `true` after configuration. |
+
+Use `main` as the release branch. Disable Vercel’s automatic Git deployment for the project when this workflow owns releases. The Vercel release runs after the web checks and the browser job with the real API pass. [Vercel external pipelines](https://vercel.com/docs/git/external-pipelines)
