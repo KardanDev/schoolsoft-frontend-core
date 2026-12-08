@@ -2,14 +2,32 @@
 set -euo pipefail
 
 : "${VERCEL_ORG_ID:?}" "${VERCEL_PROJECT_ID:?}" "${WEB_ORIGIN:?}"
-: "${VERCEL_TOKEN:?Configure the GitHub Actions VERCEL_TOKEN secret.}"
-: "${GITHUB_SHA:?}" "${GITHUB_STEP_SUMMARY:?}"
+: "${GITHUB_SHA:?}" "${GITHUB_STEP_SUMMARY:?}" "${GITHUB_REF:?}"
 
-require_current_main() {
-  local main_sha
-  main_sha=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
-  if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
-    printf 'Skipping the release because main has advanced beyond %s.\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+case "$GITHUB_REF" in
+  refs/heads/main) branch=main; environment=Production ;;
+  refs/heads/dev)
+    branch=dev
+    environment=Dev
+    : "${DEV_VERCEL_PROJECT_ID:?}" "${DEV_WEB_ORIGIN:?}"
+    if [[ "$DEV_VERCEL_PROJECT_ID" == "$VERCEL_PROJECT_ID" || "$DEV_WEB_ORIGIN" != https://schoolsoft-dev.vercel.app ]]; then
+      printf 'Dev requires its own Vercel project and canonical origin.\n' >&2
+      exit 1
+    fi
+    export VERCEL_PROJECT_ID="$DEV_VERCEL_PROJECT_ID"
+    export VERCEL_TOKEN="${DEV_VERCEL_TOKEN:?Configure the dev GitHub environment VERCEL_DEV_TOKEN secret.}"
+    unset DEV_VERCEL_TOKEN
+    WEB_ORIGIN="$DEV_WEB_ORIGIN"
+    ;;
+  *) printf 'Web deployment requires main or dev.\n' >&2; exit 1 ;;
+esac
+: "${VERCEL_TOKEN:?Configure the GitHub Actions VERCEL_TOKEN secret.}"
+
+require_current_branch() {
+  local branch_sha
+  branch_sha=$(git ls-remote --exit-code origin "refs/heads/$branch" | cut -f1)
+  if [[ "$branch_sha" != "$GITHUB_SHA" ]]; then
+    printf 'Skipping deployment because %s has advanced beyond %s.\n' "$branch" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
     exit 0
   fi
 }
@@ -26,7 +44,7 @@ check_sign_in_page() {
   fi
 }
 
-require_current_main
+require_current_branch
 
 vercel=(npx --yes vercel@68.6.0 --token "$VERCEL_TOKEN")
 "${vercel[@]}" pull --yes --environment=production
@@ -43,7 +61,7 @@ curl_options=(--silent --show-error --connect-timeout 8 --max-time 25)
 candidate_status=$("${vercel[@]}" curl "$candidate_url/" -- "${curl_options[@]}" \
   --output "$smoke_page" --write-out '%{http_code}')
 check_sign_in_page Candidate "$candidate_status" "$smoke_page"
-require_current_main
+require_current_branch
 
 vercel_api='https://api.vercel.com'
 vercel_auth=(--header "Authorization: Bearer $VERCEL_TOKEN")
@@ -74,11 +92,19 @@ done
 
 production_status=$(curl "${curl_options[@]}" --retry 5 --retry-delay 2 \
   --output "$smoke_page" --write-out '%{http_code}' "$WEB_ORIGIN")
-check_sign_in_page Production "$production_status" "$smoke_page"
+check_sign_in_page "$environment" "$production_status" "$smoke_page"
 status=$(curl "${curl_options[@]}" \
   --output /dev/null --write-out '%{http_code}' "$WEB_ORIGIN/api/organizations/release-smoke/overview")
 if [[ "$status" != 401 ]]; then
   printf 'Expected HTTP 401 for a signed-out dashboard request. Got %s.\n' "$status" >&2
   exit 1
 fi
-printf '\n[Production website](%s) serves deployment `%s`.\n' "$WEB_ORIGIN" "$candidate_id" >> "$GITHUB_STEP_SUMMARY"
+
+status=$(curl "${curl_options[@]}" --header "Origin: $WEB_ORIGIN" \
+  --header 'Content-Type: application/json' --data '{"email":"invalid-email","password":"smoke-test-not-a-credential"}' \
+  --output /dev/null --write-out '%{http_code}' "$WEB_ORIGIN/api/auth/sign-in/email")
+if [[ "$status" != 400 ]]; then
+  printf 'Expected HTTP 400 from the API for an invalid sign-in form. Got %s.\n' "$status" >&2
+  exit 1
+fi
+printf '\n[%s website](%s) serves deployment `%s`.\n' "$environment" "$WEB_ORIGIN" "$candidate_id" >> "$GITHUB_STEP_SUMMARY"
