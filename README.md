@@ -6,12 +6,20 @@ Use the [contribution guide](CONTRIBUTING.md) for local checks, commits, pull re
 
 ## Run locally
 
-Start the [API and its data stores](../backend/README.md) first. Create `.env.local` from [.env.example](.env.example). Use the same `WEB_ORIGIN` and optional `API_GATEWAY_KEY` as the API.
+Use Node.js 24, pnpm 12.23.0 and Docker with Compose. Clone both repositories into a shared directory:
 
 ~~~sh
-pnpm install --frozen-lockfile
-pnpm dev
+git clone https://github.com/KardanDev/schoolsoft-backend.git backend
+git clone https://github.com/KardanDev/schoolsoft-frontend-core.git web
+pnpm --dir backend install --frozen-lockfile
+pnpm --dir web install --frozen-lockfile
+cd web
+pnpm dev:workspace
 ~~~
+
+Use the same release or dev branch in both checkouts if you are testing work in flight. `pnpm dev:workspace` creates missing local env files with a random Better Auth secret, starts PostgreSQL and Redis, applies the API migrations and starts both apps in watch mode. It uses the local Compose database and email preview. Press Ctrl+C to stop the apps and confirm the batch prompt if Windows displays one. Stop the data stores with `docker compose down` in the API checkout. Set `SCHOOLSOFT_BACKEND_PATH` if the API checkout is elsewhere.
+
+For a custom configuration, run the [API setup](https://github.com/KardanDev/schoolsoft-backend#run-locally) and `pnpm dev` separately. Copy [.env.example](.env.example) to `.env.local` and match `WEB_ORIGIN` and the optional gateway key to the API.
 
 Open `http://localhost:3000`. Sign in or create a development account, create an organization, and open its dashboard at `/org/<slug>`. Use **All organizations** to switch between workspaces.
 
