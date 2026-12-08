@@ -11,3 +11,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## SchoolSoft development
 
 Use [`schoolsoft-web-lifecycle`](.agents/skills/schoolsoft-web-lifecycle/SKILL.md) for repo-specific development, commits, PRs, and releases. See [CONTRIBUTING.md](CONTRIBUTING.md) for commands and checks. Merge task branches into `dev` for preview, open task PRs to `release/phase-1a`, and leave release and production merges to the owner.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
