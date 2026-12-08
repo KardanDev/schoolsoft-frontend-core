@@ -4,3 +4,24 @@
 body {
   min-height: 100dvh;
 }
+
+.component-reference {
+  --muted: color-mix(in srgb, var(--foreground) 72%, var(--background));
+  --accent-foreground: #000000;
+}
+
+.school-mark {
+  position: relative;
+}
+
+.school-mark > svg {
+  visibility: var(--school-logo-fallback, visible);
+}
+
+.school-mark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--school-logo, none) center / 70% no-repeat;
+}
