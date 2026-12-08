@@ -6,22 +6,27 @@ import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { organizationInput, credentialsSchema } from "@/lib/contracts";
+import { messages, type Locale } from "@/lib/i18n";
 
-export function AuthForm({ allowSignup, requireVerification, verificationError }: {
+type AuthError = "unverified" | "rateLimited" | "registerFailed" | "signInFailed" | "unavailable";
+
+export function AuthForm({ allowSignup, requireVerification, verificationError, locale }: {
   allowSignup: boolean;
   requireVerification: boolean;
   verificationError: boolean;
+  locale: Locale;
 }) {
   const router = useRouter();
+  const text = messages[locale].auth;
   const [register, setRegister] = useState(false);
-  const [status, setStatus] = useState<string>();
-  const [error, setError] = useState<string>();
+  const [verificationSent, setVerificationSent] = useState(false);
+  const [error, setError] = useState<AuthError>();
 
   const form = useForm({
     defaultValues: { name: "", email: "", password: "" },
     async onSubmit({ value }) {
       setError(undefined);
-      setStatus(undefined);
+      setVerificationSent(false);
       const route = register ? "sign-up/email" : "sign-in/email";
       const { email, password, name } = value;
       try {
@@ -34,7 +39,7 @@ export function AuthForm({ allowSignup, requireVerification, verificationError }
           if (register && requireVerification) {
             setRegister(false);
             form.reset();
-            setStatus("Check your inbox for a verification link, then sign in.");
+            setVerificationSent(true);
           } else {
             router.refresh();
           }
@@ -42,14 +47,14 @@ export function AuthForm({ allowSignup, requireVerification, verificationError }
         }
         const result = await response.json().catch(() => null);
         if (result?.code === "EMAIL_NOT_VERIFIED") {
-          setError("Verify your email using the link in your inbox before signing in.");
+          setError("unverified");
         } else if (response.status === 429) {
-          setError("Too many attempts. Wait a minute before trying again.");
+          setError("rateLimited");
         } else {
-          setError(register ? "Could not create your account." : "Could not sign in. Check your email and password.");
+          setError(register ? "registerFailed" : "signInFailed");
         }
       } catch {
-        setError("SchoolSoft is temporarily unavailable. Try again shortly.");
+        setError("unavailable");
       }
     },
   });
@@ -57,8 +62,8 @@ export function AuthForm({ allowSignup, requireVerification, verificationError }
   return (
     <Card className="w-full max-w-md p-6 sm:p-8">
       <Card.Header className="gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{register ? "Create your account" : "Sign in"}</h1>
-        <Card.Description>Access your SchoolSoft organizations.</Card.Description>
+        <h1 className="text-2xl font-semibold tracking-tight">{register ? text.registerTitle : text.signIn}</h1>
+        <Card.Description>{text.description}</Card.Description>
       </Card.Header>
       <Card.Content>
         <form className="grid gap-4" onSubmit={(event) => {
@@ -70,9 +75,9 @@ export function AuthForm({ allowSignup, requireVerification, verificationError }
               {(field) => (
                 <TextField name={field.name} value={field.state.value} onChange={field.handleChange}
                   isInvalid={field.state.meta.errors.length > 0} isRequired>
-                  <Label>Full name</Label>
+                  <Label>{text.name}</Label>
                   <Input autoComplete="name" />
-                  <FieldError>Enter a name between 2 and 80 characters.</FieldError>
+                  <FieldError>{text.nameError}</FieldError>
                 </TextField>
               )}
             </form.Field>
@@ -81,9 +86,9 @@ export function AuthForm({ allowSignup, requireVerification, verificationError }
             {(field) => (
               <TextField name={field.name} type="email" value={field.state.value} onChange={field.handleChange}
                 isInvalid={field.state.meta.errors.length > 0} isRequired>
-                <Label>Email</Label>
+                <Label>{text.email}</Label>
                 <Input autoComplete="email" />
-                <FieldError>Enter a valid email address.</FieldError>
+                <FieldError>{text.emailError}</FieldError>
               </TextField>
             )}
           </form.Field>
@@ -91,21 +96,21 @@ export function AuthForm({ allowSignup, requireVerification, verificationError }
             {(field) => (
               <TextField name={field.name} type="password" value={field.state.value} onChange={field.handleChange}
                 isInvalid={field.state.meta.errors.length > 0} isRequired>
-                <Label>Password</Label>
+                <Label>{text.password}</Label>
                 <Input autoComplete={register ? "new-password" : "current-password"} />
-                <FieldError>Use 12 to 128 characters.</FieldError>
+                <FieldError>{text.passwordError}</FieldError>
               </TextField>
             )}
           </form.Field>
-          {verificationError && !status && !error && (
-            <p role="alert" className="text-sm text-danger">The verification link could not be used. Sign in to request a new one.</p>
+          {verificationError && !verificationSent && !error && (
+            <p role="alert" className="text-sm text-danger">{text.verificationError}</p>
           )}
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-          {status && <p role="status" className="text-sm text-muted">{status}</p>}
+          {error && <p role="alert" className="text-sm text-danger">{text[error]}</p>}
+          {verificationSent && <p role="status" className="text-sm text-muted">{text.verificationSent}</p>}
           <form.Subscribe selector={(state) => state.isSubmitting}>
             {(submitting) => (
               <Button type="submit" variant="primary" fullWidth isPending={submitting}>
-                {register ? "Create account" : "Sign in"}
+                {register ? text.createAccount : text.signIn}
                 <ArrowRight aria-hidden="true" size={16} />
               </Button>
             )}
@@ -118,10 +123,10 @@ export function AuthForm({ allowSignup, requireVerification, verificationError }
             onClick={() => {
               form.reset();
               setError(undefined);
-              setStatus(undefined);
+              setVerificationSent(false);
               setRegister(!register);
             }}>
-            {register ? "Back to sign in" : "Create an account"}
+            {register ? text.signInLink : text.registerLink}
           </button>
         </Card.Footer>
       )}

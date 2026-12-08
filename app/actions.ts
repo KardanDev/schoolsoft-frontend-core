@@ -1,9 +1,21 @@
 "use server";
 
 import { z } from "zod";
+import { cookies } from "next/headers";
 import { actionClient } from "@/lib/action-client";
 import { deliverySchema, organizationInput, organizationSchema, slugSchema } from "@/lib/contracts";
+import { localeCookie, locales } from "@/lib/i18n";
 import { backend } from "@/lib/server-api";
+
+export const setLanguage = actionClient.inputSchema(z.object({ locale: z.enum(locales) })).action(async ({ parsedInput }) => {
+  (await cookies()).set(localeCookie, parsedInput.locale, {
+    httpOnly: true,
+    maxAge: 365 * 24 * 60 * 60,
+    path: "/",
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  });
+});
 
 export const createOrganization = actionClient.inputSchema(organizationInput).action(async ({ parsedInput }) => {
   const response = await backend("/v1/organizations", {
