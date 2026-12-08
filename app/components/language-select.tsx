@@ -15,7 +15,7 @@ export function LanguageSelect({ locale }: { locale: Locale }) {
   return (
     <div className="grid gap-2">
       <Select
-        className="flex-row items-center gap-2"
+        className="flex-row flex-wrap items-center gap-2"
         value={locale}
         onChange={(value) => {
           const nextLocale = locales.find((supported) => supported === value);
@@ -23,7 +23,7 @@ export function LanguageSelect({ locale }: { locale: Locale }) {
         }}
       >
         <Label>{text.language}</Label>
-        <Select.Trigger aria-busy={isPending}>
+        <Select.Trigger aria-busy={isPending} className="min-h-11">
           <Select.Value lang={locale} />
           <Select.Indicator />
         </Select.Trigger>

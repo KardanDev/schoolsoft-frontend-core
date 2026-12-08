@@ -5,8 +5,7 @@ import { messages } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n/server";
 import { getWorkspace } from "@/lib/server-api";
 import { AuthForm } from "./components/auth-form";
-import { Brand } from "./components/brand";
-import { LanguageSelect } from "./components/language-select";
+import { AuthScreen } from "./components/auth-screen";
 import { OrganizationForm } from "./components/organization-form";
 import { WorkspaceHeader } from "./components/workspace-header";
 
@@ -14,12 +13,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const [workspace, locale] = await Promise.all([getWorkspace(), getLocale()]);
   if ("allowSignup" in workspace) {
     return (
-      <main lang={locale} data-locale={locale} className="mx-auto flex min-h-dvh max-w-6xl flex-col items-center justify-center gap-7 px-5 py-14">
-        <Brand />
+      <AuthScreen locale={locale}>
         <AuthForm locale={locale} allowSignup={workspace.allowSignup} requireVerification={workspace.requireVerification}
           verificationError={Boolean((await searchParams).error)} />
-        <LanguageSelect locale={locale} />
-      </main>
+      </AuthScreen>
     );
   }
 

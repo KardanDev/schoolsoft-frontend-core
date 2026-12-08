@@ -6,18 +6,51 @@ const cases = [
     locale: "en", id: "Sign-in ID", password: "Password", show: "Show password", hide: "Hide password",
     remember: "Remember me", signIn: "Sign in", pending: "Signing in…", invalid: "Could not sign in.",
     emailOnly: "Enter the email address linked to your account.", forgot: "Forgot password?",
-    help: "Password help", back: "Back to sign in",
+    help: "Password help", back: "Back to sign in", register: "Create an account", registration: "Create your account",
   },
   {
     locale: "pt-PT", id: "Identificador de acesso", password: "Palavra-passe", show: "Mostrar palavra-passe",
-    hide: "Ocultar palavra-passe", remember: "Manter a sessão iniciada", signIn: "Iniciar sessão",
+    hide: "Ocultar palavra-passe", remember: "Manter sessão iniciada", signIn: "Iniciar sessão",
     pending: "A iniciar sessão…", invalid: "Não foi possível iniciar sessão.",
     emailOnly: "Introduza o endereço de e-mail associado à sua conta.", forgot: "Esqueceu-se da palavra-passe?",
-    help: "Ajuda com a palavra-passe", back: "Voltar ao início de sessão",
+    help: "Ajuda com a palavra-passe", back: "Voltar ao início de sessão", register: "Criar uma conta", registration: "Crie a sua conta",
   },
 ];
 
 for (const copy of cases) {
+  test(`fits every auth screen at phone, tablet and desktop widths in ${copy.locale}`, async ({ page, context, baseURL }) => {
+    await context.addCookies([{ name: "schoolsoft-locale", url: baseURL!, value: copy.locale }]);
+
+    async function expectNoHorizontalScroll(width: number) {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      const signIn = page.getByRole("button", { name: copy.signIn, exact: true });
+      const showPassword = page.getByRole("button", { name: copy.show });
+      const forgot = page.getByRole("link", { name: copy.forgot });
+      await expect(signIn).toBeVisible();
+      await expectNoHorizontalScroll(width);
+      for (const control of [signIn, showPassword, forgot]) {
+        const box = (await control.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+      }
+
+      await page.getByRole("button", { name: copy.register, exact: true }).click();
+      await expect(page.getByRole("heading", { name: copy.registration })).toBeVisible();
+      await expectNoHorizontalScroll(width);
+
+      await page.getByRole("button", { name: copy.back, exact: true }).click();
+      await forgot.click();
+      await expect(page.getByRole("heading", { name: copy.help })).toBeVisible();
+      await expectNoHorizontalScroll(width);
+    }
+  });
+
   test(`supports keyboard sign-in and password help at 360px in ${copy.locale}`, async ({ page, context, baseURL }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await context.addCookies([{ name: "schoolsoft-locale", url: baseURL!, value: copy.locale }]);

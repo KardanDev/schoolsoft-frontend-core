@@ -1,8 +1,8 @@
 "use client";
 
 import { useForm } from "@tanstack/react-form";
-import { Button, Card, Checkbox, Description, FieldError, Input, Label, Spinner, TextField } from "@heroui/react";
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { Button, Card, Checkbox, Description, FieldError, Input, InputGroup, Label, Spinner, TextField } from "@heroui/react";
+import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -82,10 +82,10 @@ export function AuthForm({ allowSignup, requireVerification, verificationError, 
   });
 
   return (
-    <Card className="w-full max-w-md p-6 sm:p-8">
+    <Card className="gap-5 p-5 sm:gap-6 sm:p-8">
       <Card.Header className="gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{register ? text.registerTitle : text.signIn}</h1>
-        <Card.Description>{text.description}</Card.Description>
+        <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">{register ? text.registerTitle : text.signIn}</h1>
+        <Card.Description className="leading-relaxed">{text.description}</Card.Description>
       </Card.Header>
       <Card.Content>
         <form ref={formElement} noValidate className="grid gap-4" onSubmit={(event) => {
@@ -98,7 +98,7 @@ export function AuthForm({ allowSignup, requireVerification, verificationError, 
                 <TextField name={field.name} value={field.state.value} onChange={field.handleChange}
                   isInvalid={field.state.meta.errors.length > 0} isRequired>
                   <Label>{text.name}</Label>
-                  <Input autoComplete="name" />
+                  <Input className="min-h-12" autoComplete="name" />
                   <FieldError>{text.nameError}</FieldError>
                 </TextField>
               )}
@@ -109,7 +109,8 @@ export function AuthForm({ allowSignup, requireVerification, verificationError, 
               <TextField name={field.name} type={register ? "email" : "text"} value={field.state.value} onChange={field.handleChange}
                 isInvalid={field.state.meta.errors.length > 0} isRequired>
                 <Label>{register ? text.email : text.identifier}</Label>
-                <Input autoComplete={register ? "email" : "username"} autoCapitalize="none" spellCheck={false} maxLength={254} />
+                <Input className="min-h-12" inputMode="email" autoComplete={register ? "email" : "username"}
+                  autoCapitalize="none" spellCheck={false} maxLength={254} />
                 {!register && <Description className="text-foreground">{text.identifierHint}</Description>}
                 <FieldError>{register ? text.emailError : text.identifierError}</FieldError>
               </TextField>
@@ -120,30 +121,34 @@ export function AuthForm({ allowSignup, requireVerification, verificationError, 
               <TextField name={field.name} type={showPassword ? "text" : "password"} value={field.state.value} onChange={field.handleChange}
                 isInvalid={field.state.meta.errors.length > 0} isRequired>
                 <Label>{text.password}</Label>
-                <div className="flex items-center gap-2">
-                  <Input className="min-w-0 flex-1" autoComplete={register ? "new-password" : "current-password"} spellCheck={false} autoCapitalize="none" />
-                  <Button type="button" variant="ghost" isIconOnly aria-label={showPassword ? text.hidePassword : text.showPassword}
-                    onPress={() => setShowPassword(!showPassword)}>
-                    {showPassword ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
-                  </Button>
-                </div>
+                <InputGroup className="min-h-12">
+                  <InputGroup.Input className="min-w-0" autoComplete={register ? "new-password" : "current-password"}
+                    spellCheck={false} autoCapitalize="none" />
+                  <InputGroup.Suffix className="shrink-0 border-s-0 px-0.5">
+                    <Button type="button" variant="ghost" isIconOnly className="size-11 text-foreground"
+                      aria-label={showPassword ? text.hidePassword : text.showPassword} onPress={() => setShowPassword(!showPassword)}>
+                      {showPassword ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
+                    </Button>
+                  </InputGroup.Suffix>
+                </InputGroup>
                 <FieldError>{text.passwordError}</FieldError>
               </TextField>
             )}
           </form.Field>
           {!register && (
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <div className="grid items-center gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-3">
               <form.Field name="rememberMe">
                 {(field) => (
-                  <Checkbox name={field.name} isSelected={field.state.value} onChange={field.handleChange}>
-                    <Checkbox.Content>
+                  <Checkbox className="min-w-0 justify-self-start" name={field.name}
+                    isSelected={field.state.value} onChange={field.handleChange}>
+                    <Checkbox.Content className="min-h-11 gap-2">
                       <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
-                      {text.rememberMe}
+                      <span className="min-w-0 wrap-break-word leading-snug">{text.rememberMe}</span>
                     </Checkbox.Content>
                   </Checkbox>
                 )}
               </form.Field>
-              <Link href="/forgot-password" className="text-sm font-medium text-foreground underline underline-offset-4">
+              <Link href="/forgot-password" className="inline-flex min-h-11 w-fit max-w-full items-center rounded-sm text-sm leading-snug font-medium text-foreground underline decoration-current/50 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus sm:justify-self-end">
                 {text.forgotPassword}
               </Link>
             </div>
@@ -155,18 +160,19 @@ export function AuthForm({ allowSignup, requireVerification, verificationError, 
           {verificationSent && <p role="status" className="text-sm text-muted">{text.verificationSent}</p>}
           <form.Subscribe selector={(state) => state.isSubmitting}>
             {(submitting) => (
-              <Button type="submit" variant="primary" fullWidth isPending={submitting} className="[--accent-foreground:var(--color-black)]">
+              <Button type="submit" variant="primary" fullWidth isPending={submitting}
+                className="min-h-12 whitespace-normal [--accent-foreground:var(--color-black)]">
+                {submitting && <Spinner aria-hidden="true" color="current" size="sm" />}
                 {submitting ? (register ? text.creatingAccount : text.signingIn) : (register ? text.createAccount : text.signIn)}
-                {submitting ? <Spinner aria-hidden="true" color="current" size="sm" /> : <ArrowRight aria-hidden="true" size={16} />}
               </Button>
             )}
           </form.Subscribe>
         </form>
       </Card.Content>
       {allowSignup && (
-        <Card.Footer className="justify-center">
-          <button type="button" className="cursor-pointer text-sm font-medium text-foreground underline-offset-4 hover:underline"
-            onClick={() => {
+        <Card.Footer className="justify-center border-t border-border pt-2">
+          <Button type="button" variant="ghost" className="min-h-11 max-w-full whitespace-normal"
+            onPress={() => {
               form.reset();
               setError(undefined);
               setVerificationSent(false);
@@ -174,7 +180,7 @@ export function AuthForm({ allowSignup, requireVerification, verificationError, 
               setRegister(!register);
             }}>
             {register ? text.signInLink : text.registerLink}
-          </button>
+          </Button>
         </Card.Footer>
       )}
     </Card>

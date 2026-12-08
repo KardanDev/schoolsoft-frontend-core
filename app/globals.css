@@ -5,6 +5,13 @@ body {
   min-height: 100dvh;
 }
 
+.auth-screen {
+  --border-width-field: 1px;
+  --field-border: color-mix(in srgb, var(--foreground) 50%, var(--field-background, var(--default)));
+  --field-border-hover: color-mix(in srgb, var(--foreground) 60%, var(--field-background, var(--default)));
+  --field-border-focus: var(--focus);
+}
+
 .component-reference {
   --muted: color-mix(in srgb, var(--foreground) 72%, var(--background));
   --accent-foreground: #000000;
