@@ -25,6 +25,10 @@ Open `http://localhost:3000`. Sign in or create a development account, create an
 
 Browser requests use the same web origin. Next.js forwards only the used auth routes, keeps the session cookie HTTP-only, and calls the API from the server. The organization dashboard renders from a private server request. Its browser refresh uses a query key scoped by the account and tenant. The underlying API checks the current role on every write.
 
+## Component reference
+
+Open `/design-system` to preview the default HeroUI theme and an example school brand. Use `SchoolBrandScope` at a school layout boundary with an optional six-digit hex accent and a local raster logo under `/school-logos/`. The scope chooses readable button text and preserves the default theme outside that school. The reference uses sample content.
+
 ## Verify
 
 ~~~sh
