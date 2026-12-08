@@ -4,7 +4,7 @@ The Vercel project is `ember-dev/schoolsoft`. Set `WEB_ORIGIN` to the canonical 
 
 ## Preview in dev
 
-A push to `dev` runs the frontend checks against the backend `dev` branch and then deploys the separate `ember-dev/schoolsoft-dev` Vercel project. Use [SchoolSoft dev](https://schoolsoft-dev.vercel.app) and synthetic test accounts. The GitHub `dev` environment sets `DEV_VERCEL_PROJECT_ID` and `DEV_WEB_ORIGIN`. The dev Vercel project has its own `WEB_ORIGIN`, Cloud Run dev `API_ORIGIN` and sensitive `API_GATEWAY_KEY`.
+A push to `dev` runs the frontend checks against backend `dev` and deploys the `ember-dev/schoolsoft-dev` Vercel project. Use [SchoolSoft dev](https://schoolsoft-dev.vercel.app) and synthetic test accounts. The GitHub `dev` environment sets `DEV_VERCEL_PROJECT_ID` and `DEV_WEB_ORIGIN` and uses the scoped `VERCEL_DEV_TOKEN` secret. The dev Vercel project has its own `WEB_ORIGIN`, Cloud Run dev `API_ORIGIN` and sensitive `API_GATEWAY_KEY`.
 
 Open task PRs to `release/phase-1a`. The owner merges task PRs and promotes the release branch into `main` when production is ready.
 

@@ -119,7 +119,8 @@ jobs:
     env:
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_TOKEN: ${{ github.ref_name == 'main' && secrets.VERCEL_TOKEN || '' }}
+      DEV_VERCEL_TOKEN: ${{ github.ref_name == 'dev' && secrets.VERCEL_DEV_TOKEN || '' }}
       WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
       DEV_WEB_ORIGIN: ${{ vars.DEV_WEB_ORIGIN }}
       DEV_VERCEL_PROJECT_ID: ${{ vars.DEV_VERCEL_PROJECT_ID }}

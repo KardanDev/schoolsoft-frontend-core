@@ -2,7 +2,6 @@
 set -euo pipefail
 
 : "${VERCEL_ORG_ID:?}" "${VERCEL_PROJECT_ID:?}" "${WEB_ORIGIN:?}"
-: "${VERCEL_TOKEN:?Configure the GitHub Actions VERCEL_TOKEN secret.}"
 : "${GITHUB_SHA:?}" "${GITHUB_STEP_SUMMARY:?}" "${GITHUB_REF:?}"
 
 case "$GITHUB_REF" in
@@ -16,10 +15,13 @@ case "$GITHUB_REF" in
       exit 1
     fi
     export VERCEL_PROJECT_ID="$DEV_VERCEL_PROJECT_ID"
+    export VERCEL_TOKEN="${DEV_VERCEL_TOKEN:?Configure the dev GitHub environment VERCEL_DEV_TOKEN secret.}"
+    unset DEV_VERCEL_TOKEN
     WEB_ORIGIN="$DEV_WEB_ORIGIN"
     ;;
   *) printf 'Web deployment requires main or dev.\n' >&2; exit 1 ;;
 esac
+: "${VERCEL_TOKEN:?Configure the GitHub Actions VERCEL_TOKEN secret.}"
 
 require_current_branch() {
   local branch_sha
