@@ -8,7 +8,7 @@ async function register(page: Page, email: string) {
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.getByLabel("Full name").fill("Browser Tester");
   await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Organizations", exact: true })).toBeVisible();
 }
@@ -46,10 +46,23 @@ test("signs in, switches organizations, refreshes overview and previews a notifi
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("link", { name: /North School/ })).toBeVisible();
+  for (const rememberMe of [false, true]) {
+    await page.getByLabel("Sign-in ID").fill(email);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    if (rememberMe) await page.getByRole("checkbox", { name: "Remember me" }).press("Space");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page.getByRole("link", { name: /North School/ })).toBeVisible();
+
+    const sessionCookie = (await page.context().cookies()).find(({ name }) => name.endsWith(".session_token"));
+    expect(sessionCookie?.httpOnly).toBe(true);
+    if (rememberMe) {
+      expect(sessionCookie?.expires).toBeGreaterThan(Date.now() / 1000);
+    } else {
+      expect(sessionCookie?.expires).toBe(-1);
+      await page.getByRole("button", { name: "Sign out" }).click();
+      await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    }
+  }
 });
 
 test("keeps a signed-in user out of another organization's page and API", async ({ page, browser, baseURL }) => {
