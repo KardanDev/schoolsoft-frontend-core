@@ -5,13 +5,12 @@ Use Node.js 24 and the pnpm version in [package.json](package.json). The Playwri
 ## Start work
 
 1. Open or select the Linear issue. Use the same issue in both repositories when a change affects an API contract.
-2. Sync `main` and create a short-lived branch, for example `ss-123/show-the-current-organization`.
+2. Sync the active release branch and create an issue branch such as `sch-123/show-the-current-organization`.
 3. Start the API and its local data stores. Copy [.env.example](.env.example) to `.env.local` if you need a local configuration. Match `WEB_ORIGIN` and the optional API gateway key to the API setup.
 
 ~~~sh
-git switch main
-git pull --ff-only
-git switch -c ss-123/show-the-current-organization
+git fetch origin
+git switch -c sch-123/show-the-current-organization origin/release/phase-1a
 pnpm install --frozen-lockfile
 pnpm dev
 ~~~
@@ -36,13 +35,25 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ~~~
 
-The `browser` job performs the same test on pull requests, using the configured backend repo and its `main` by default. For coordinated work, run **Web CI and Vercel** manually, select the web branch, and set the optional `backend_ref` to the API branch or commit. Use the browser job summary to confirm both commit SHAs. A run with an explicit API ref is a compatibility check. Only the regular checks for `main` can lead to a production release. [Web workflow](.github/workflows/ci-cd.yml)
+The `browser` job performs the same test on pull requests, using backend `dev` for dev builds, the matching backend release branch for release PRs, and `main` for production. For coordinated work, run **Web CI and Vercel** manually, select the web branch, and set the optional `backend_ref` to the API branch or commit. Use the browser job summary to confirm both commit SHAs. A run with an explicit API ref is a compatibility check. A push to `dev` can deploy only to dev. A push to `main` can deploy production. [Web workflow](.github/workflows/ci-cd.yml)
+
+## Preview a task
+
+Merge the issue branch into `dev` locally and push the resulting integration commit. That push deploys the preview after CI. Open the review PR from the original issue branch to `release/phase-1a`. Keep independent preview work out of the release by promoting individual task PRs.
+
+~~~sh
+git fetch origin
+git switch dev
+git pull --ff-only origin dev
+git merge --no-ff sch-123/your-task
+git push origin dev
+~~~
 
 ## Commit and open a pull request
 
 - Review the diff and stage only the intended files. Use an imperative commit title, for example `Show the current organization in the dashboard`. Include context in the commit body for changes that need it.
-- Open a PR against `main` using the [PR template](.github/pull_request_template.md). Link the issue and any paired API PR. Record verification, rollout order and any configuration changes. Keep credentials, .env files and production account information out of commits and screenshots.
-- Wait for the `verify` and `browser` checks and address review feedback. Use squash merge for issue-sized changes. Dependabot PRs follow these same checks.
+- Open a PR against `release/phase-1a` with `Refs SCH-123` in its body using the [PR template](.github/pull_request_template.md). Link the issue and any paired API PR. Record verification, rollout order and any configuration changes. Keep credentials, .env files and production account information out of commits and screenshots.
+- Wait for the `verify` and `browser` checks and address review feedback. Leave the PR for the owner to merge. The owner promotes the release branch to `main`. Dependabot PRs follow these same checks.
 - Ship backward-compatible API changes before a web app that depends on them. Retire old API behavior in a subsequent release.
 
 See the [release and incident runbook](docs/RELEASES.md) and the [SchoolSoft web lifecycle skill](.agents/skills/schoolsoft-web-lifecycle/SKILL.md).
