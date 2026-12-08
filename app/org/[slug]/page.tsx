@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { overviewSchema, slugSchema } from "@/lib/contracts";
+import { getLocale } from "@/lib/i18n/server";
 import { backend, getWorkspace } from "@/lib/server-api";
 import { WorkspaceHeader } from "../../components/workspace-header";
 import { Dashboard } from "./dashboard";
@@ -12,9 +13,10 @@ export default async function OrganizationPage({ params }: { params: Promise<{ s
   const slug = slugSchema.safeParse((await params).slug);
   if (!slug.success) notFound();
 
-  const [workspace, response] = await Promise.all([
+  const [workspace, response, locale] = await Promise.all([
     getWorkspace(),
     backend(`/v1/organizations/${slug.data}/overview`),
+    getLocale(),
   ]);
   if ("allowSignup" in workspace) redirect("/");
   if (response.status === 404) notFound();
@@ -28,7 +30,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ s
         <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline">
           <ArrowLeft size={16} aria-hidden="true" /> All organizations
         </Link>
-        <Dashboard initialOverview={overview} userId={workspace.viewer.id} />
+        <Dashboard initialOverview={overview} userId={workspace.viewer.id} locale={locale} />
       </main>
     </>
   );
