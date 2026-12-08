@@ -66,7 +66,7 @@ export function AuthForm({ allowSignup, requireVerification, verificationError, 
         <Card.Description>{text.description}</Card.Description>
       </Card.Header>
       <Card.Content>
-        <form className="grid gap-4" onSubmit={(event) => {
+        <form noValidate className="grid gap-4" onSubmit={(event) => {
           event.preventDefault();
           void form.handleSubmit();
         }}>

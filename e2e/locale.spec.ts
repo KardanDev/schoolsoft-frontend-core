@@ -20,6 +20,9 @@ test("switches sign-in and registration to European Portuguese and remembers the
 
   await page.reload();
   await expect(page.getByRole("combobox", { name: "Idioma" })).toHaveValue("pt-PT");
+  await page.getByRole("button", { name: "Iniciar sessão", exact: true }).click();
+  await expect(page.getByText("Introduza um endereço de e-mail válido.")).toBeVisible();
+  await expect(page.getByText("Utilize entre 12 e 128 caracteres.")).toBeVisible();
   await page.getByLabel("Endereço de e-mail").fill("missing-locale-account@example.com");
   await page.getByLabel("Palavra-passe").fill("locale-browser-test-password");
   await page.getByRole("button", { name: "Iniciar sessão", exact: true }).click();
