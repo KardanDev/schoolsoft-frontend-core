@@ -6,13 +6,13 @@ Use Node.js 24 and the pnpm version in [package.json](package.json). The Playwri
 
 1. Open or select the Linear issue. Use the same issue in both repositories when a change affects an API contract.
 2. Sync the active release branch and create an issue branch such as `sch-123/show-the-current-organization`.
-3. Start the API and its local data stores. Copy [.env.example](.env.example) to `.env.local` if you need a local configuration. Match `WEB_ORIGIN` and the optional API gateway key to the API setup.
+3. Follow the [local setup](README.md#run-locally) to install both checkouts and start the workspace.
 
 ~~~sh
 git fetch origin
 git switch -c sch-123/show-the-current-organization origin/release/phase-1a
 pnpm install --frozen-lockfile
-pnpm dev
+pnpm dev:workspace
 ~~~
 
 Open `http://localhost:3000`. Local email preview lets you verify the dashboard without sending mail. Use workspace URLs such as `/org/<slug>` for tenant navigation.
@@ -51,6 +51,7 @@ git push origin dev
 
 ## Commit and open a pull request
 
+- Enable the repository’s staged whitespace check once per clone with `git config core.hooksPath .githooks`.
 - Review the diff and stage only the intended files. Use an imperative commit title, for example `Show the current organization in the dashboard`. Include context in the commit body for changes that need it.
 - Open a PR against `release/phase-1a` with `Refs SCH-123` in its body using the [PR template](.github/pull_request_template.md). Link the issue and any paired API PR. Record verification, rollout order and any configuration changes. Keep credentials, .env files and production account information out of commits and screenshots.
 - Wait for the `verify` and `browser` checks and address review feedback. Leave the PR for the owner to merge. The owner promotes the release branch to `main`. Dependabot PRs follow these same checks.
