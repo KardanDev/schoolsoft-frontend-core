@@ -1,11 +1,9 @@
-import Link from "next/link";
+import { messages } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n/server";
+import { StatusPage } from "./components/status-page";
 
-export default function NotFound() {
-  return (
-    <main className="mx-auto max-w-2xl px-6 py-20">
-      <h1 className="text-2xl font-semibold">Organization unavailable</h1>
-      <p className="mt-2 text-sm text-muted">This organization may have moved or you may not have access.</p>
-      <Link href="/" className="mt-5 inline-block font-medium text-accent hover:underline">All organizations</Link>
-    </main>
-  );
+export default async function NotFound() {
+  const locale = await getLocale();
+  const text = messages[locale].states;
+  return <StatusPage locale={locale} title={text.notFound} description={text.notFoundDetails} />;
 }

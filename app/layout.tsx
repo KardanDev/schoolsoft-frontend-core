@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Providers } from "./providers";
+import { OfflineNotice } from "./components/offline-notice";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,6 +12,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className="antialiased">
       <body>
+        <OfflineNotice />
         <Providers>{children}</Providers>
       </body>
     </html>

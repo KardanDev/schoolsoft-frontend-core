@@ -1,6 +1,7 @@
 import { Card, Chip } from "@heroui/react";
 import { ArrowRight, Building2 } from "lucide-react";
 import Link from "next/link";
+import { messages } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n/server";
 import { getWorkspace } from "@/lib/server-api";
 import { AuthForm } from "./components/auth-form";
@@ -10,11 +11,10 @@ import { OrganizationForm } from "./components/organization-form";
 import { WorkspaceHeader } from "./components/workspace-header";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const workspace = await getWorkspace();
+  const [workspace, locale] = await Promise.all([getWorkspace(), getLocale()]);
   if ("allowSignup" in workspace) {
-    const locale = await getLocale();
     return (
-      <main lang={locale} className="mx-auto flex min-h-dvh max-w-6xl flex-col items-center justify-center gap-7 px-5 py-14">
+      <main lang={locale} data-locale={locale} className="mx-auto flex min-h-dvh max-w-6xl flex-col items-center justify-center gap-7 px-5 py-14">
         <Brand />
         <AuthForm locale={locale} allowSignup={workspace.allowSignup} requireVerification={workspace.requireVerification}
           verificationError={Boolean((await searchParams).error)} />
@@ -26,7 +26,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   return (
     <>
       <WorkspaceHeader name={workspace.viewer.name} />
-      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+      <main data-locale={locale} className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
         <h1 className="text-3xl font-semibold tracking-tight">Organizations</h1>
         <p className="mt-2 text-sm text-muted">Open an organization or create a new workspace.</p>
         <div className="mt-8 grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
@@ -36,8 +36,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
             </Card.Header>
             <Card.Content>
               {workspace.organizations.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-border p-5 text-sm text-muted">
-                  Your organizations will appear here when you create or join one.
+                <p lang={locale} className="rounded-lg border border-dashed border-border p-5 text-sm text-foreground">
+                  {messages[locale].states.emptyOrganizations}
                 </p>
               ) : (
                 <ul className="divide-y divide-border">
