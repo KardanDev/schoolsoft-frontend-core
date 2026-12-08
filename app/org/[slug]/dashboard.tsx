@@ -5,8 +5,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Building2, Mail, RefreshCw, UsersRound } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { overviewKey, overviewSchema, type Overview } from "@/lib/contracts";
-import { formatNumber, type Locale } from "@/lib/i18n";
+import { formatNumber, messages, type Locale } from "@/lib/i18n";
 import { sendTestEmail } from "../../actions";
+
+class OverviewRequestError extends Error {
+  constructor(readonly status: number) {
+    super("Could not refresh the organization.");
+  }
+}
 
 export function Dashboard({ initialOverview, userId, locale }: { initialOverview: Overview; userId: string; locale: Locale }) {
   const slug = initialOverview.organization.slug;
@@ -15,7 +21,7 @@ export function Dashboard({ initialOverview, userId, locale }: { initialOverview
     initialData: initialOverview,
     async queryFn({ signal }) {
       const response = await fetch(`/api/organizations/${slug}/overview`, { signal });
-      if (!response.ok) throw new Error("Could not refresh this organization.");
+      if (!response.ok) throw new OverviewRequestError(response.status);
       return overviewSchema.parse(await response.json());
     },
   });
@@ -25,6 +31,17 @@ export function Dashboard({ initialOverview, userId, locale }: { initialOverview
   const result = email.result.data;
   const error = result && "error" in result ? result.error : email.result.serverError;
   const delivery = result && "delivery" in result ? result.delivery : undefined;
+  const text = messages[locale].states;
+  const deniedStatus = query.error instanceof OverviewRequestError ? query.error.status : undefined;
+
+  if (deniedStatus === 401 || deniedStatus === 403 || deniedStatus === 404) {
+    return (
+      <section lang={locale} role="alert" className="space-y-2">
+        <h1 className="text-2xl font-semibold">{deniedStatus === 404 ? text.organizationMissing : text.forbidden}</h1>
+        <p>{deniedStatus === 404 ? text.organizationMissingDetails : text.forbiddenDetails}</p>
+      </section>
+    );
+  }
 
   return (
     <>
@@ -38,12 +55,13 @@ export function Dashboard({ initialOverview, userId, locale }: { initialOverview
             <p className="mt-1 text-sm text-muted">Organization overview</p>
           </div>
         </div>
-        <Button variant="ghost" size="sm" isPending={query.isFetching} onPress={() => void query.refetch()}>
-          <RefreshCw size={15} aria-hidden="true" /> Refresh overview
+        <Button lang={locale} variant="ghost" size="sm" isPending={query.isFetching} onPress={() => void query.refetch()}>
+          <RefreshCw size={15} aria-hidden="true" /> {text.refreshOverview}
         </Button>
       </div>
+      {query.isFetching && <p lang={locale} role="status" className="mt-2 text-sm">{text.loadingOverview}</p>}
       {query.isError ? (
-        <p role="alert" className="mt-6 text-sm text-danger">{query.error.message}</p>
+        <p lang={locale} role="alert" className="mt-6 text-sm text-foreground">{text.overviewError}</p>
       ) : (
         <div className="mt-8 grid items-start gap-5 md:grid-cols-2">
           <Card className="p-5">

@@ -9,7 +9,8 @@ import { backend } from "@/lib/server-api";
 
 export const setLanguage = actionClient.inputSchema(z.object({ locale: z.enum(locales) })).action(async ({ parsedInput }) => {
   (await cookies()).set(localeCookie, parsedInput.locale, {
-    httpOnly: true,
+    // Browser error pages read this display preference during recovery.
+    httpOnly: false,
     maxAge: 365 * 24 * 60 * 60,
     path: "/",
     sameSite: "lax",

@@ -52,13 +52,13 @@ test("signs in, switches organizations, refreshes overview and previews a notifi
   await expect(page.getByRole("link", { name: /North School/ })).toBeVisible();
 });
 
-test("keeps a signed-in user out of another organization's page and API", async ({ page, browser }) => {
+test("keeps a signed-in user out of another organization's page and API", async ({ page, browser, baseURL }) => {
   const id = randomUUID().slice(0, 12);
   const slug = `private-${id}`;
   await register(page, `private-${id}@example.com`);
   await createOrganization(page, "Private School", slug);
 
-  const other = await browser.newContext({ baseURL: "http://localhost:3000", viewport: { width: 390, height: 844 } });
+  const other = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
   try {
     const stranger = await other.newPage();
     await stranger.goto(`/org/${slug}`);
