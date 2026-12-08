@@ -1,6 +1,7 @@
 "use client";
 
 import { Label, ListBox, Select } from "@heroui/react";
+import { Globe } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { localeNames, locales, messages, type Locale } from "@/lib/i18n";
 import { localeChangedEvent } from "@/lib/i18n/browser";
@@ -15,16 +16,16 @@ export function LanguageSelect({ locale }: { locale: Locale }) {
   return (
     <div className="grid gap-2">
       <Select
-        className="flex-row flex-wrap items-center gap-2"
         value={locale}
         onChange={(value) => {
           const nextLocale = locales.find((supported) => supported === value);
           if (nextLocale && nextLocale !== locale && !isPending) execute({ locale: nextLocale });
         }}
       >
-        <Label>{text.language}</Label>
-        <Select.Trigger aria-busy={isPending} className="min-h-11">
-          <Select.Value lang={locale} />
+        <Label className="sr-only">{text.language}</Label>
+        <Select.Trigger aria-busy={isPending} className="min-h-11 max-w-full items-center gap-2">
+          <Globe aria-hidden="true" size={16} className="shrink-0" />
+          <Select.Value lang={locale} className="text-sm" />
           <Select.Indicator />
         </Select.Trigger>
         <Select.Popover>

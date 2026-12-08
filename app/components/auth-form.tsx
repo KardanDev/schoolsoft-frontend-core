@@ -82,7 +82,7 @@ export function AuthForm({ allowSignup, requireVerification, verificationError, 
   });
 
   return (
-    <Card className="gap-5 p-5 sm:gap-6 sm:p-8">
+    <>
       <Card.Header className="gap-2">
         <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">{register ? text.registerTitle : text.signIn}</h1>
         <Card.Description className="leading-relaxed">{text.description}</Card.Description>
@@ -183,6 +183,6 @@ export function AuthForm({ allowSignup, requireVerification, verificationError, 
           </Button>
         </Card.Footer>
       )}
-    </Card>
+    </>
   );
 }
