@@ -41,6 +41,8 @@ The `browser` job performs the same test on pull requests, using backend `dev` f
 
 Merge the issue branch into `dev` locally and push the resulting integration commit. That push deploys the preview after CI. Open the review PR from the original issue branch to `release/phase-1a`. Keep independent preview work out of the release by promoting individual task PRs.
 
+For related changes, use a GitHub PR stack rooted in `release/phase-1a`. Base each child branch and PR on the layer below so it can use the parent work while keeping its own review diff. Integrate and verify ready layers on `dev` in order. The project owner lands the stack into the release branch.
+
 ~~~sh
 git fetch origin
 git switch dev
