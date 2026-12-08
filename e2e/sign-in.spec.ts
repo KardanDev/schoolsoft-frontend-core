@@ -3,13 +3,13 @@ import { expect, test } from "@playwright/test";
 
 const cases = [
   {
-    locale: "en", id: "Sign-in ID", password: "Password", show: "Show password", hide: "Hide password",
+    locale: "en", language: /Language$/, id: "Sign-in ID", password: "Password", show: "Show password", hide: "Hide password",
     remember: "Remember me", signIn: "Sign in", pending: "Signing in…", invalid: "Could not sign in.",
     emailOnly: "Enter the email address linked to your account.", forgot: "Forgot password?",
     help: "Password help", back: "Back to sign in", register: "Create an account", registration: "Create your account",
   },
   {
-    locale: "pt-PT", id: "Identificador de acesso", password: "Palavra-passe", show: "Mostrar palavra-passe",
+    locale: "pt-PT", language: /Idioma$/, id: "Identificador de acesso", password: "Palavra-passe", show: "Mostrar palavra-passe",
     hide: "Ocultar palavra-passe", remember: "Manter sessão iniciada", signIn: "Iniciar sessão",
     pending: "A iniciar sessão…", invalid: "Não foi possível iniciar sessão.",
     emailOnly: "Introduza o endereço de e-mail associado à sua conta.", forgot: "Esqueceu-se da palavra-passe?",
@@ -31,14 +31,22 @@ for (const copy of cases) {
       const signIn = page.getByRole("button", { name: copy.signIn, exact: true });
       const showPassword = page.getByRole("button", { name: copy.show });
       const forgot = page.getByRole("link", { name: copy.forgot });
+      const language = page.getByRole("button", { name: copy.language });
       await expect(signIn).toBeVisible();
       await expectNoHorizontalScroll(width);
-      for (const control of [signIn, showPassword, forgot]) {
+      for (const control of [language, signIn, showPassword, forgot]) {
+        await expect(control).toBeVisible();
         const box = (await control.boundingBox())!;
         expect(box.height).toBeGreaterThanOrEqual(44);
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(width);
       }
+
+      await language.click();
+      await expect(page.getByRole("listbox")).toBeVisible();
+      await expectNoHorizontalScroll(width);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("listbox")).toBeHidden();
 
       await page.getByRole("button", { name: copy.register, exact: true }).click();
       await expect(page.getByRole("heading", { name: copy.registration })).toBeVisible();
