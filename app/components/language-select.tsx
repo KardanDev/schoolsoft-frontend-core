@@ -2,10 +2,13 @@
 
 import { useAction } from "next-safe-action/hooks";
 import { localeNames, locales, messages, type Locale } from "@/lib/i18n";
+import { localeChangedEvent } from "@/lib/i18n/browser";
 import { setLanguage } from "../actions";
 
 export function LanguageSelect({ locale }: { locale: Locale }) {
-  const { execute, hasErrored, isPending } = useAction(setLanguage);
+  const { execute, hasErrored, isPending } = useAction(setLanguage, {
+    onSuccess: () => { window.dispatchEvent(new Event(localeChangedEvent)); },
+  });
   const text = messages[locale];
 
   return (
