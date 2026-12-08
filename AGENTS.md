@@ -14,6 +14,8 @@ Use [`schoolsoft-web-lifecycle`](.agents/skills/schoolsoft-web-lifecycle/SKILL.m
 
 Use `Select` from `@heroui/react` for all user-facing select fields. Do not author native `<select>` controls.
 
+Apply the frontend UI engineering and design taste skills to UI changes. Review the rendered experience at narrow phone and desktop widths in English and European Portuguese. Check text wrapping, touch targets and keyboard focus.
+
 <!-- BEGIN:nextjs-agent-upgrade -->
 
 ## Next.js upgrade reminders

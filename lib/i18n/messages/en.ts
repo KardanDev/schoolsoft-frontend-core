@@ -26,7 +26,7 @@ export const en = {
     name: "Full name",
     email: "Email",
     identifier: "Sign-in ID",
-    identifierHint: "Use your email address for now.",
+    identifierHint: "Use your email address.",
     identifierError: "Enter your sign-in ID.",
     emailSignInOnly: "Enter the email address linked to your account.",
     password: "Password",
