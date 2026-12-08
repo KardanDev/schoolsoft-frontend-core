@@ -108,13 +108,19 @@ test("localizes server and workspace states when the upstream API fails", async 
     await expect(page.getByText("Internal fixture detail")).toHaveCount(0);
 
     await page.unroute(overview);
+    const refreshed = page.waitForResponse((response) =>
+      response.url().endsWith("/api/organizations/retry-school/overview") && response.ok(),
+    );
     await refresh.click();
-    await expect(page.getByText("Organization member", { exact: true })).toBeVisible();
+    await refreshed;
+    const workspace = page.getByRole("main");
+    await expect(workspace.getByRole("alert")).toHaveCount(0);
+    await expect(workspace.getByText("Organization member", { exact: true })).toBeVisible();
 
     await page.route(overview, (route) => route.fulfill({ status: 403 }));
     await refresh.click();
-    await expect(page.getByRole("heading", { name: "Acesso negado" })).toBeVisible();
-    await expect(page.getByText("Recovered School", { exact: true })).toHaveCount(0);
+    await expect(workspace.getByRole("heading", { name: "Acesso negado" })).toBeVisible();
+    await expect(workspace.getByText("Recovered School", { exact: true })).toHaveCount(0);
   } finally {
     await context.close();
     frontend.kill();

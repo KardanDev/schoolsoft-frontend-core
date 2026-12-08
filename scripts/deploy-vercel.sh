@@ -50,7 +50,7 @@ vercel=(npx --yes vercel@68.6.0 --token "$VERCEL_TOKEN")
 "${vercel[@]}" pull --yes --environment=production
 "${vercel[@]}" build --prod
 candidate_url=$("${vercel[@]}" deploy --prebuilt --prod --skip-domain)
-if [[ "$candidate_url" != https://*.vercel.app ]]; then
+if [[ ! "$candidate_url" =~ ^https://[a-z0-9-]+\.vercel\.app$ ]]; then
   printf 'Vercel did not return a deployment URL.\n' >&2
   exit 1
 fi
@@ -58,10 +58,6 @@ printf '[Candidate deploy](%s) for commit `%s`.\n' "$candidate_url" "$GITHUB_SHA
 smoke_page=$(mktemp)
 trap 'rm -f "$smoke_page"' EXIT
 curl_options=(--silent --show-error --connect-timeout 8 --max-time 25)
-candidate_status=$("${vercel[@]}" curl "$candidate_url/" -- "${curl_options[@]}" \
-  --output "$smoke_page" --write-out '%{http_code}')
-check_sign_in_page Candidate "$candidate_status" "$smoke_page"
-require_current_branch
 
 vercel_api='https://api.vercel.com'
 vercel_auth=(--header "Authorization: Bearer $VERCEL_TOKEN")
@@ -72,6 +68,20 @@ candidate_id=$(curl "${curl_options[@]}" --fail "${vercel_auth[@]}" \
   | jq -er --arg project "$VERCEL_PROJECT_ID" --arg host "$candidate_host" --arg sha "$GITHUB_SHA" \
     'select((.projectId // .project.id) == $project and .url == $host and .target == "production"
       and .readyState == "READY" and .meta.githubCommitSha == $sha) | .id')
+
+# A new automation bypass can take time to reach the deployment. Never follow the SSO redirect.
+for attempt in {1..5}; do
+  candidate_status=$("${vercel[@]}" curl "$candidate_url/" -- "${curl_options[@]}" \
+    --output "$smoke_page" --write-out '%{http_code}')
+  if [[ "$candidate_status" != 302 || "$attempt" == 5 ]]; then
+    break
+  fi
+  printf 'Candidate still redirects through Deployment Protection. Retrying the smoke check.\n'
+  sleep 8
+done
+check_sign_in_page Candidate "$candidate_status" "$smoke_page"
+require_current_branch
+
 curl "${curl_options[@]}" --fail "${vercel_auth[@]}" --header 'Content-Type: application/json' \
   --data '{}' --output /dev/null "$vercel_api/v10/projects/$VERCEL_PROJECT_ID/promote/$candidate_id?$team"
 
