@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
 
 test("switches sign-in and registration to European Portuguese and remembers the choice", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/?error=expired");
   const login = page.getByRole("main");
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  await page.getByRole("combobox", { name: "Language" }).selectOption("pt-PT");
+  await page.getByRole("button", { name: /Language$/ }).click();
+  await page.getByRole("option", { name: "Português (Portugal)" }).click();
 
   await expect(login).toHaveAttribute("lang", "pt-PT");
   await expect(page.getByRole("heading", { name: "Iniciar sessão" })).toBeVisible();
@@ -19,7 +21,8 @@ test("switches sign-in and registration to European Portuguese and remembers the
   await expect(page.getByRole("button", { name: "Criar conta", exact: true })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole("combobox", { name: "Idioma" })).toHaveValue("pt-PT");
+  const language = page.getByRole("button", { name: /Idioma$/ });
+  await expect(language).toContainText("Português (Portugal)");
   await page.getByRole("button", { name: "Iniciar sessão", exact: true }).click();
   await expect(page.getByText("Introduza um endereço de e-mail válido.")).toBeVisible();
   await expect(page.getByText("Utilize entre 12 e 128 caracteres.")).toBeVisible();
@@ -28,7 +31,10 @@ test("switches sign-in and registration to European Portuguese and remembers the
   await page.getByRole("button", { name: "Iniciar sessão", exact: true }).click();
   await expect(login.getByRole("alert")).toContainText("Não foi possível iniciar sessão.");
 
-  await page.getByRole("combobox", { name: "Idioma" }).selectOption("en");
+  await language.press("Enter");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
   await expect(login).toHaveAttribute("lang", "en");
   await expect(login.getByRole("alert")).toContainText("Could not sign in.");
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();

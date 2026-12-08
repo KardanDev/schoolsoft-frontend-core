@@ -12,6 +12,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Use [`schoolsoft-web-lifecycle`](.agents/skills/schoolsoft-web-lifecycle/SKILL.md) for repo-specific development, commits, PRs, and releases. See [CONTRIBUTING.md](CONTRIBUTING.md) for commands and checks. Merge task branches into `dev` for preview, open task PRs to `release/phase-1a`, and leave release and production merges to the owner.
 
+Use `Select` from `@heroui/react` for all user-facing select fields. Do not author native `<select>` controls.
+
 <!-- BEGIN:nextjs-agent-upgrade -->
 
 ## Next.js upgrade reminders
