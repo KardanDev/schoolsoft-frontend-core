@@ -5,9 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Building2, Mail, RefreshCw, UsersRound } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { overviewKey, overviewSchema, type Overview } from "@/lib/contracts";
+import { formatNumber, type Locale } from "@/lib/i18n";
 import { sendTestEmail } from "../../actions";
 
-export function Dashboard({ initialOverview, userId }: { initialOverview: Overview; userId: string }) {
+export function Dashboard({ initialOverview, userId, locale }: { initialOverview: Overview; userId: string; locale: Locale }) {
   const slug = initialOverview.organization.slug;
   const query = useQuery({
     queryKey: overviewKey(userId, slug),
@@ -51,7 +52,7 @@ export function Dashboard({ initialOverview, userId }: { initialOverview: Overvi
               <Card.Title>Membership</Card.Title>
             </Card.Header>
             <Card.Content>
-              <p className="text-3xl font-semibold tabular-nums">{memberCount}</p>
+              <p className="text-3xl font-semibold tabular-nums">{formatNumber(memberCount, locale)}</p>
               <p className="mt-1 text-sm text-muted">{memberCount === 1 ? "Organization member" : "Organization members"}</p>
               <div className="mt-4 flex items-center gap-2 border-t border-border pt-4 text-sm">
                 <span className="text-muted">Your role</span>

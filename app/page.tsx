@@ -1,20 +1,24 @@
 import { Card, Chip } from "@heroui/react";
 import { ArrowRight, Building2 } from "lucide-react";
 import Link from "next/link";
+import { getLocale } from "@/lib/i18n/server";
 import { getWorkspace } from "@/lib/server-api";
 import { AuthForm } from "./components/auth-form";
 import { Brand } from "./components/brand";
+import { LanguageSelect } from "./components/language-select";
 import { OrganizationForm } from "./components/organization-form";
 import { WorkspaceHeader } from "./components/workspace-header";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const workspace = await getWorkspace();
   if ("allowSignup" in workspace) {
+    const locale = await getLocale();
     return (
-      <main className="mx-auto flex min-h-dvh max-w-6xl flex-col items-center justify-center gap-7 px-5 py-14">
+      <main lang={locale} className="mx-auto flex min-h-dvh max-w-6xl flex-col items-center justify-center gap-7 px-5 py-14">
         <Brand />
-        <AuthForm allowSignup={workspace.allowSignup} requireVerification={workspace.requireVerification}
+        <AuthForm locale={locale} allowSignup={workspace.allowSignup} requireVerification={workspace.requireVerification}
           verificationError={Boolean((await searchParams).error)} />
+        <LanguageSelect locale={locale} />
       </main>
     );
   }

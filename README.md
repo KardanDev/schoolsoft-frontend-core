@@ -29,6 +29,8 @@ Browser requests use the same web origin. Next.js forwards only the used auth ro
 
 Open `/design-system` to preview the default HeroUI theme and an example school brand. Use `SchoolBrandScope` at a school layout boundary with an optional six-digit hex accent and a local raster logo under `/school-logos/`. The scope chooses readable button text and preserves the default theme outside that school. The reference uses sample content.
 
+The sign-in screen uses English by default and supports European Portuguese. Add a language dictionary in [`lib/i18n/messages`](lib/i18n/messages) and register it in [`lib/i18n/index.ts`](lib/i18n/index.ts). The language preference follows the browser. Use the shared date and number formatters for localized values.
+
 ## Verify
 
 ~~~sh
