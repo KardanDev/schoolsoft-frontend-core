@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("switches sign-in and registration to European Portuguese and remembers the choice", async ({ page }) => {
+test("switches sign-in to European Portuguese and remembers the choice", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/?error=expired");
   const login = page.getByRole("main");
@@ -15,10 +15,8 @@ test("switches sign-in and registration to European Portuguese and remembers the
   await expect(page.getByLabel("Palavra-passe", { exact: true })).toBeVisible();
   await expect(login.getByRole("alert")).toContainText("Não foi possível utilizar a ligação de confirmação.");
 
-  await page.getByRole("button", { name: "Criar uma conta" }).click();
-  await expect(page.getByRole("heading", { name: "Crie a sua conta" })).toBeVisible();
-  await expect(page.getByLabel("Nome completo")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Criar conta", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Criar uma conta" })).toHaveCount(0);
+  expect((await page.request.post("/api/auth/sign-up/email", { data: {} })).status()).toBe(404);
 
   await page.reload();
   const language = page.getByRole("button", { name: /Idioma$/ });

@@ -52,7 +52,6 @@ async function main() {
     APP_ENV: "development",
     PORT: "4000",
     WEB_ORIGIN: webOrigin,
-    ALLOW_SIGNUP: "true",
     EMAIL_MODE: "preview",
     MIGRATION_DATABASE_URL: database,
   };
