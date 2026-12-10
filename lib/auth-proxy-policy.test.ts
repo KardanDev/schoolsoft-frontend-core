@@ -4,6 +4,7 @@ import { allowedAuthPath, authRedirect } from "./auth-proxy-policy";
 describe("auth proxy policy", () => {
   it("exposes only the methods and routes used by the web app", () => {
     expect(allowedAuthPath("POST", ["sign-in", "email"])).toBe("sign-in/email");
+    expect(allowedAuthPath("POST", ["sign-up", "email"])).toBeUndefined();
     expect(allowedAuthPath("GET", ["sign-in", "email"])).toBeUndefined();
     expect(allowedAuthPath("GET", ["get-session"])).toBeUndefined();
     expect(allowedAuthPath("POST", ["organization", "create"])).toBeUndefined();

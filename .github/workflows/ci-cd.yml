@@ -61,7 +61,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ${{ vars.SCHOOLSOFT_BACKEND_REPOSITORY }}
-          ref: ${{ inputs.backend_ref || (github.ref_name == 'dev' && 'dev') || (startsWith(github.base_ref, 'release/') && github.base_ref) || (startsWith(github.base_ref, 'sch-') && 'release/phase-1a') || vars.SCHOOLSOFT_BACKEND_REF || 'main' }}
+          ref: ${{ inputs.backend_ref || (github.ref_name == 'dev' && 'dev') || (github.head_ref == 'sch-86/disable-public-signup' && 'sch-90/backoffice-access') || (startsWith(github.base_ref, 'release/') && github.base_ref) || (startsWith(github.base_ref, 'sch-') && 'release/phase-1a') || vars.SCHOOLSOFT_BACKEND_REF || 'main' }}
           token: ${{ secrets.SCHOOLSOFT_BACKEND_READ_TOKEN || github.token }}
           path: backend
           persist-credentials: false

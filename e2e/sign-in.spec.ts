@@ -6,14 +6,14 @@ const cases = [
     locale: "en", language: /Language$/, id: "Sign-in ID", password: "Password", show: "Show password", hide: "Hide password",
     remember: "Remember me", signIn: "Sign in", pending: "Signing in…", invalid: "Could not sign in.",
     emailOnly: "Enter the email address linked to your account.", forgot: "Forgot password?",
-    help: "Password help", back: "Back to sign in", register: "Create an account", registration: "Create your account",
+    help: "Password help", back: "Back to sign in", register: "Create an account",
   },
   {
     locale: "pt-PT", language: /Idioma$/, id: "Identificador de acesso", password: "Palavra-passe", show: "Mostrar palavra-passe",
     hide: "Ocultar palavra-passe", remember: "Manter sessão iniciada", signIn: "Iniciar sessão",
     pending: "A iniciar sessão…", invalid: "Não foi possível iniciar sessão.",
     emailOnly: "Introduza o endereço de e-mail associado à sua conta.", forgot: "Esqueceu-se da palavra-passe?",
-    help: "Ajuda com a palavra-passe", back: "Voltar ao início de sessão", register: "Criar uma conta", registration: "Crie a sua conta",
+    help: "Ajuda com a palavra-passe", back: "Voltar ao início de sessão", register: "Criar uma conta",
   },
 ];
 
@@ -48,11 +48,7 @@ for (const copy of cases) {
       await page.keyboard.press("Escape");
       await expect(page.getByRole("listbox")).toBeHidden();
 
-      await page.getByRole("button", { name: copy.register, exact: true }).click();
-      await expect(page.getByRole("heading", { name: copy.registration })).toBeVisible();
-      await expectNoHorizontalScroll(width);
-
-      await page.getByRole("button", { name: copy.back, exact: true }).click();
+      await expect(page.getByRole("button", { name: copy.register, exact: true })).toHaveCount(0);
       await forgot.click();
       await expect(page.getByRole("heading", { name: copy.help })).toBeVisible();
       await expectNoHorizontalScroll(width);

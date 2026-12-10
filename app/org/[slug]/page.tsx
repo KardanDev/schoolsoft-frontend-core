@@ -18,7 +18,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ s
     backend(`/v1/organizations/${slug.data}/overview`),
     getLocale(),
   ]);
-  if ("allowSignup" in workspace) redirect("/");
+  if (workspace.viewer === null) redirect("/");
   if (response.status === 404) notFound();
   if (response.status === 403) forbidden();
   if (!response.ok) throw new Error("The SchoolSoft API could not load this organization");

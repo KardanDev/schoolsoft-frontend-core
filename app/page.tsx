@@ -11,10 +11,10 @@ import { WorkspaceHeader } from "./components/workspace-header";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const [workspace, locale] = await Promise.all([getWorkspace(), getLocale()]);
-  if ("allowSignup" in workspace) {
+  if (workspace.viewer === null) {
     return (
       <AuthScreen locale={locale}>
-        <AuthForm locale={locale} allowSignup={workspace.allowSignup} requireVerification={workspace.requireVerification}
+        <AuthForm locale={locale}
           verificationError={Boolean((await searchParams).error)} />
       </AuthScreen>
     );

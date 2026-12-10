@@ -21,7 +21,7 @@ Use the same release or dev branch in both checkouts if you are testing work in 
 
 For a custom configuration, run the [API setup](https://github.com/KardanDev/schoolsoft-backend#run-locally) and `pnpm dev` separately. Copy [.env.example](.env.example) to `.env.local` and match `WEB_ORIGIN` and the optional gateway key to the API.
 
-Open `http://localhost:3000`. Sign in or create a development account, create an organization, and open its dashboard at `/org/<slug>`. Use **All organizations** to switch between workspaces.
+Open `http://localhost:3000`. Sign in with the email identifier of an existing account. For local use, [seed an account in the API database](https://github.com/KardanDev/schoolsoft-backend#seed-local-accounts). Open its organization at `/org/<slug>` and use **All organizations** to switch workspaces.
 
 Browser requests use the same web origin. Next.js forwards only the used auth routes, keeps the session cookie HTTP-only, and calls the API from the server. The organization dashboard renders from a private server request. Its browser refresh uses a query key scoped by the account and tenant. The underlying API checks the current role on every write.
 
