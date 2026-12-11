@@ -35,7 +35,7 @@ async function signInSeededUser(page: Page, email: string) {
   seedUser(email);
   await page.goto("/");
   await signIn(page, email);
-  await expect(page.getByRole("heading", { name: "Organizations", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Schools", exact: true })).toBeVisible();
 }
 
 async function createOrganization(page: Page, name: string, slug: string) {
@@ -53,7 +53,7 @@ test("signs in, switches organizations, refreshes overview and previews a notifi
   await createOrganization(page, "North School", `north-${id}`);
 
   await expect(page.getByText("Organization member", { exact: true })).toBeVisible();
-  await expect(page.getByText("owner", { exact: true })).toBeVisible();
+  await expect(page.getByText("Owner", { exact: true })).toBeVisible();
   const refresh = page.waitForResponse(`**/api/organizations/north-${id}/overview`);
   await page.getByRole("button", { name: "Refresh overview" }).click();
   expect((await refresh).ok()).toBe(true);
@@ -63,13 +63,14 @@ test("signs in, switches organizations, refreshes overview and previews a notifi
   await page.getByRole("button", { name: "Send test email" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Wait a minute");
 
-  await page.getByRole("link", { name: "All organizations" }).click();
+  await page.getByRole("link", { name: "All schools" }).click();
   await createOrganization(page, "South School", `south-${id}`);
-  await page.getByRole("link", { name: "All organizations" }).click();
+  await page.getByRole("link", { name: "All schools" }).click();
   await page.getByRole("link", { name: /North School/ }).click();
   await expect(page).toHaveURL(`/s/north-${id}`);
   await expect(page.getByRole("heading", { name: "North School" })).toBeVisible();
 
+  await page.getByRole("button", { name: "Account" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await expect(page).toHaveURL(`/s/north-${id}`);
@@ -87,6 +88,7 @@ test("signs in, switches organizations, refreshes overview and previews a notifi
       expect(sessionCookie?.expires).toBeGreaterThan(Date.now() / 1000);
     } else {
       expect(sessionCookie?.expires).toBe(-1);
+      await page.getByRole("button", { name: "Account" }).click();
       await page.getByRole("button", { name: "Sign out" }).click();
       await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     }
@@ -109,6 +111,7 @@ test("keeps a signed-in user out of another organization's page and API", async 
     expect((await stranger.request.get(`/api/schools/${slug}/overview`)).status()).toBe(404);
     expect((await stranger.goto(`/s/${slug}`))?.status()).toBe(403);
     await expect(stranger.getByRole("heading", { name: "Access denied" })).toBeVisible();
+    await expect(stranger.getByRole("navigation", { name: "Workspace navigation" })).toHaveCount(0);
     await stranger.goto(`/org/${slug}`);
     await expect(stranger.getByRole("heading", { name: "Organization unavailable" })).toBeVisible();
     await expect(stranger.getByText("Private School", { exact: true })).toHaveCount(0);
@@ -125,7 +128,7 @@ test("resolves two local school hosts and the shared school link without mixing 
   const host = (slug: string) => new URL(baseURL!).origin.replace("localhost", `${slug}.localhost`);
   await signInSeededUser(page, owner);
   await createOrganization(page, "North School", north);
-  await page.getByRole("link", { name: "All organizations" }).click();
+  await page.getByRole("link", { name: "All schools" }).click();
   await createOrganization(page, "South School", south);
 
   const portal = await browser.newContext({ viewport: { width: 320, height: 760 } });
@@ -144,6 +147,10 @@ test("resolves two local school hosts and the shared school link without mixing 
     await expect(school.getByText("Proprietário", { exact: true })).toBeVisible();
     await school.reload();
     await expect(school.getByRole("heading", { name: "North School" })).toBeVisible();
+    const mobileNav = school.getByRole("navigation", { name: "Navegação do portal" });
+    await expect(mobileNav.getByRole("link", { name: "Visão geral" })).toHaveAttribute("aria-current", "page");
+    await expect(mobileNav.getByRole("link", { name: "Todas as escolas" })).toHaveAttribute("href", new URL(baseURL!).origin);
+    expect(await school.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     const dashboardAudit = await new AxeBuilder({ page: school }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     expect(dashboardAudit.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual([]);
     const refresh = school.waitForResponse(`**/api/schools/${north}/overview`);
@@ -172,4 +179,43 @@ test("resolves two local school hosts and the shared school link without mixing 
   } finally {
     await portal.close();
   }
+});
+
+test("supports keyboard navigation and long school names in both dashboard languages", async ({ page }) => {
+  const id = randomUUID().slice(0, 12);
+  const name = "Agrupamento de Escolas do Vale do Tejo e Região Metropolitana de Lisboa";
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await signInSeededUser(page, `dashboard-${id}@example.test`);
+  await createOrganization(page, name, `dashboard-${id}`);
+  await page.goto(`/s/dashboard-${id}`);
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Workspace navigation" })
+    .getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
+  const auditDesktop = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  expect(auditDesktop.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual([]);
+
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Skip to content" });
+  await expect(skip).toBeFocused();
+  await skip.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+
+  const account = page.getByRole("button", { name: "Account" });
+  await account.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Account" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(account).toBeFocused();
+
+  await page.getByRole("button", { name: /Language/ }).click();
+  await page.getByRole("option", { name: "Português (Portugal)" }).click();
+  await expect(page.getByRole("listbox")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Conta" })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole("link", { name: "Todas as escolas" }).click();
+  await expect(page.getByRole("heading", { name: "Escolas", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Todas as escolas" })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("link", { name: new RegExp(name) }).click();
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
 });

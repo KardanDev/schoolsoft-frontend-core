@@ -23,3 +23,8 @@ export function formatDate(value: Date | number, locale: Locale) {
 export function formatNumber(value: number, locale: Locale) {
   return new Intl.NumberFormat(locale).format(value);
 }
+
+export function formatSchoolRole(role: string, locale: Locale) {
+  const roles = messages[locale].school.roles;
+  return Object.hasOwn(roles, role) ? roles[role as keyof typeof roles] : role;
+}

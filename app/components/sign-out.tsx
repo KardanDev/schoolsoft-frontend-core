@@ -26,7 +26,7 @@ export function SignOut({ locale = "en", returnTo = "/" }: { locale?: Locale; re
 
   return (
     <div className="flex flex-col items-end">
-      <Button variant="ghost" size="sm" isPending={pending} onPress={() => void signOut()}>
+      <Button variant="ghost" className="min-h-11" isPending={pending} onPress={() => void signOut()}>
         <LogOut size={16} aria-hidden="true" /> {text.signOut}
       </Button>
       {failed && <span role="alert" className="text-xs text-danger">{text.signOutError}</span>}

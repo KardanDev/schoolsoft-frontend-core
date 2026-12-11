@@ -7,9 +7,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAction } from "next-safe-action/hooks";
 import { organizationInput } from "@/lib/contracts";
+import { messages, type Locale } from "@/lib/i18n";
 import { createOrganization } from "../actions";
 
-export function OrganizationForm() {
+export function OrganizationForm({ locale }: { locale: Locale }) {
+  const text = messages[locale].workspace;
   const router = useRouter();
   const action = useAction(createOrganization);
   const [error, setError] = useState<string>();
@@ -21,7 +23,7 @@ export function OrganizationForm() {
       if (result?.data && "slug" in result.data && result.data.slug) {
         router.push(`/org/${result.data.slug}`);
       } else {
-        setError(result?.data?.error ?? result?.serverError ?? "Check the organization details and try again.");
+        setError(locale === "en" ? result?.data?.error ?? result?.serverError ?? text.createOrganizationError : text.createOrganizationError);
       }
     },
   });
@@ -35,9 +37,9 @@ export function OrganizationForm() {
         {(field) => (
           <TextField name={field.name} value={field.state.value} onChange={field.handleChange}
             isInvalid={field.state.meta.errors.length > 0} isRequired>
-            <Label>Organization name</Label>
-            <Input placeholder="Northview School" />
-            <FieldError>Enter a name between 2 and 80 characters.</FieldError>
+            <Label>{text.organizationName}</Label>
+            <Input />
+            <FieldError>{text.organizationNameError}</FieldError>
           </TextField>
         )}
       </form.Field>
@@ -45,15 +47,15 @@ export function OrganizationForm() {
         {(field) => (
           <TextField name={field.name} value={field.state.value} onChange={field.handleChange}
             isInvalid={field.state.meta.errors.length > 0} isRequired>
-            <Label>Organization slug</Label>
-            <Input placeholder="northview-school" autoCapitalize="none" spellCheck={false} />
-            <FieldError>Use 3 to 50 lowercase letters, numbers and single hyphens.</FieldError>
+            <Label>{text.organizationSlug}</Label>
+            <Input autoCapitalize="none" spellCheck={false} />
+            <FieldError>{text.organizationSlugError}</FieldError>
           </TextField>
         )}
       </form.Field>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <Button type="submit" variant="primary" className="justify-self-start" isPending={action.isPending}>
-        <Plus size={16} aria-hidden="true" /> Create organization
+        <Plus size={16} aria-hidden="true" /> {text.createOrganization}
       </Button>
     </form>
   );
