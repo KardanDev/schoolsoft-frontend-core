@@ -1,13 +1,11 @@
-import { ArrowLeft } from "lucide-react";
 import { headers } from "next/headers";
 import { forbidden, notFound } from "next/navigation";
 import { AuthForm } from "@/app/components/auth-form";
 import { AuthScreen } from "@/app/components/auth-screen";
-import { WorkspaceHeader } from "@/app/components/workspace-header";
+import { WorkspaceShell } from "@/app/components/workspace-shell";
 import { Dashboard } from "@/app/org/[slug]/dashboard";
 import { OrganizationQueryProvider } from "@/app/org/[slug]/query-provider";
 import { schoolOverviewSchema, schoolSubdomainSchema, schoolSummarySchema } from "@/lib/contracts";
-import { messages } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n/server";
 import { schoolHost } from "@/lib/school-site";
 import { backend, hasSessionCookie, webOrigin } from "@/lib/server-api";
@@ -28,18 +26,13 @@ export default async function SchoolPage({ params, searchParams }: {
   if (response?.ok) {
     const { viewer, ...overview } = schoolOverviewSchema.parse(await response.json());
     return (
-      <>
-        <WorkspaceHeader name={viewer.name} locale={locale} returnTo={host ? "/" : `/s/${subdomain.data}`} />
-        <main lang={locale} className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
-          <a href={webOrigin()} className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-sm text-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
-            <ArrowLeft size={16} aria-hidden="true" /> {messages[locale].states.allOrganizations}
-          </a>
-          <OrganizationQueryProvider key={viewer.id}>
-            <Dashboard initialOverview={overview} userId={viewer.id} locale={locale}
-              scope={{ kind: "school", slug: subdomain.data }} />
-          </OrganizationQueryProvider>
-        </main>
-      </>
+      <WorkspaceShell locale={locale} viewerName={viewer.name} schoolsHref={host ? webOrigin() : "/"}
+        school={{ name: overview.organization.name, href: host ? "/" : `/s/${subdomain.data}` }}>
+        <OrganizationQueryProvider key={viewer.id}>
+          <Dashboard initialOverview={overview} userId={viewer.id} locale={locale}
+            scope={{ kind: "school", slug: subdomain.data }} />
+        </OrganizationQueryProvider>
+      </WorkspaceShell>
     );
   }
   if (response && ![401, 403, 404].includes(response.status)) {
