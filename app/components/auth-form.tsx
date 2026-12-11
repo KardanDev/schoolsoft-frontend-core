@@ -14,9 +14,11 @@ type AuthError = "unverified" | "rateLimited" | "signInFailed" | "unavailable" |
 
 const identifierSchema = z.string().trim().min(1).max(254);
 
-export function AuthForm({ verificationError, locale }: {
+export function AuthForm({ verificationError, locale, schoolName, helpHref = "/forgot-password" }: {
   verificationError: boolean;
   locale: Locale;
+  schoolName?: string;
+  helpHref?: string;
 }) {
   const router = useRouter();
   const text = messages[locale].auth;
@@ -73,7 +75,9 @@ export function AuthForm({ verificationError, locale }: {
     <>
       <Card.Header className="gap-2">
         <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">{text.signIn}</h1>
-        <Card.Description className="leading-relaxed">{text.description}</Card.Description>
+        <Card.Description className="wrap-break-word leading-relaxed">
+          {schoolName ? <>{text.schoolDescription} <span className="font-medium text-foreground">{schoolName}</span></> : text.description}
+        </Card.Description>
       </Card.Header>
       <Card.Content>
         <form ref={formElement} method="post" noValidate className="grid gap-4" onSubmit={(event) => {
@@ -123,7 +127,7 @@ export function AuthForm({ verificationError, locale }: {
                 </Checkbox>
               )}
             </form.Field>
-              <Link href="/forgot-password" className="inline-flex min-h-11 w-fit max-w-full items-center rounded-sm text-sm leading-snug font-medium text-foreground underline decoration-current/50 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus sm:justify-self-end">
+              <Link href={helpHref} className="inline-flex min-h-11 w-fit max-w-full items-center rounded-sm text-sm leading-snug font-medium text-foreground underline decoration-current/50 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus sm:justify-self-end">
                 {text.forgotPassword}
               </Link>
           </div>

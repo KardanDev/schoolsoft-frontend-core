@@ -33,7 +33,8 @@ export default async function OrganizationPage({ params }: { params: Promise<{ s
           <ArrowLeft size={16} aria-hidden="true" /> All organizations
         </Link>
         <OrganizationQueryProvider key={workspace.viewer.id}>
-          <Dashboard initialOverview={overview} userId={workspace.viewer.id} locale={locale} />
+          <Dashboard initialOverview={overview} userId={workspace.viewer.id} locale={locale}
+            scope={{ kind: "organization", slug: slug.data }} />
         </OrganizationQueryProvider>
       </main>
     </>
