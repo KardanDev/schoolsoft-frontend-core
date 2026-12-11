@@ -1,6 +1,6 @@
 const authRoutes = {
   GET: new Set(["verify-email"]),
-  POST: new Set(["sign-in/email", "sign-up/email", "sign-out"]),
+  POST: new Set(["sign-in/email", "sign-out"]),
 };
 
 export function allowedAuthPath(method: "GET" | "POST", path: string[]) {

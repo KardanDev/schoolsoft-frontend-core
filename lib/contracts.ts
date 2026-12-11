@@ -26,8 +26,6 @@ export type Overview = z.infer<typeof overviewSchema>;
 export const workspaceSchema = z.union([
   z.object({
     viewer: z.null(),
-    allowSignup: z.boolean(),
-    requireVerification: z.boolean(),
   }),
   z.object({
     viewer: z.object({ id: z.string(), name: z.string(), email: z.email() }),

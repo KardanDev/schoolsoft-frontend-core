@@ -1,15 +1,31 @@
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 const password = "browser-test-password-123!";
 
-async function register(page: Page, email: string) {
+async function signInSeededUser(page: Page, email: string) {
+  execFileSync(process.execPath, ["dist/dev/seed.js"], {
+    cwd: resolve(process.env.SCHOOLSOFT_BACKEND_PATH ?? "../backend"),
+    env: {
+      ...process.env,
+      APP_ENV: "test",
+      EMAIL_MODE: "preview",
+      DATABASE_URL: process.env.DATABASE_URL ?? "postgresql://schoolsoft:schoolsoft@127.0.0.1:54329/schoolsoft",
+      REDIS_URL: process.env.REDIS_URL ?? "redis://127.0.0.1:56379",
+      BETTER_AUTH_SECRET: "browser-tests-only-secret-with-at-least-32-characters",
+      WEB_ORIGIN: "http://localhost:3000",
+      SCHOOLSOFT_SEED_CLIENT_EMAIL: email,
+      SCHOOLSOFT_SEED_CLIENT_NAME: "Browser Tester",
+      SCHOOLSOFT_SEED_CLIENT_PASSWORD: password,
+    },
+    stdio: "pipe",
+  });
   await page.goto("/");
-  await page.getByRole("button", { name: "Create an account" }).click();
-  await page.getByLabel("Full name").fill("Browser Tester");
-  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Sign-in ID").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Organizations", exact: true })).toBeVisible();
 }
 
@@ -24,7 +40,7 @@ async function createOrganization(page: Page, name: string, slug: string) {
 test("signs in, switches organizations, refreshes overview and previews a notification", async ({ page }) => {
   const id = randomUUID().slice(0, 12);
   const email = `owner-${id}@example.com`;
-  await register(page, email);
+  await signInSeededUser(page, email);
   await createOrganization(page, "North School", `north-${id}`);
 
   await expect(page.getByText("Organization member", { exact: true })).toBeVisible();
@@ -68,7 +84,7 @@ test("signs in, switches organizations, refreshes overview and previews a notifi
 test("keeps a signed-in user out of another organization's page and API", async ({ page, browser, baseURL }) => {
   const id = randomUUID().slice(0, 12);
   const slug = `private-${id}`;
-  await register(page, `private-${id}@example.com`);
+  await signInSeededUser(page, `private-${id}@example.com`);
   await createOrganization(page, "Private School", slug);
 
   const other = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
@@ -76,7 +92,7 @@ test("keeps a signed-in user out of another organization's page and API", async 
     const stranger = await other.newPage();
     await stranger.goto(`/org/${slug}`);
     await expect(stranger.getByRole("heading", { name: "Sign in" })).toBeVisible();
-    await register(stranger, `outsider-${id}@example.com`);
+    await signInSeededUser(stranger, `outsider-${id}@example.com`);
     expect((await stranger.request.get(`/api/organizations/${slug}/overview`)).status()).toBe(404);
     await stranger.goto(`/org/${slug}`);
     await expect(stranger.getByRole("heading", { name: "Organization unavailable" })).toBeVisible();
