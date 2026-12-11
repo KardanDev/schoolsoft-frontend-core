@@ -6,6 +6,7 @@ import { getLocale } from "@/lib/i18n/server";
 import { backend, getWorkspace } from "@/lib/server-api";
 import { WorkspaceHeader } from "../../components/workspace-header";
 import { Dashboard } from "./dashboard";
+import { OrganizationQueryProvider } from "./query-provider";
 
 export const metadata = { title: "Organization overview" };
 
@@ -31,7 +32,9 @@ export default async function OrganizationPage({ params }: { params: Promise<{ s
         <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline">
           <ArrowLeft size={16} aria-hidden="true" /> All organizations
         </Link>
-        <Dashboard initialOverview={overview} userId={workspace.viewer.id} locale={locale} />
+        <OrganizationQueryProvider key={workspace.viewer.id}>
+          <Dashboard initialOverview={overview} userId={workspace.viewer.id} locale={locale} />
+        </OrganizationQueryProvider>
       </main>
     </>
   );

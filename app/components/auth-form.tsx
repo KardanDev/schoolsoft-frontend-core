@@ -58,6 +58,8 @@ export function AuthForm({ verificationError, locale }: {
           setError("unverified");
         } else if (response.status === 429) {
           setError("rateLimited");
+        } else if (response.status >= 500) {
+          setError("unavailable");
         } else {
           setError("signInFailed");
         }
@@ -74,7 +76,7 @@ export function AuthForm({ verificationError, locale }: {
         <Card.Description className="leading-relaxed">{text.description}</Card.Description>
       </Card.Header>
       <Card.Content>
-        <form ref={formElement} noValidate className="grid gap-4" onSubmit={(event) => {
+        <form ref={formElement} method="post" noValidate className="grid gap-4" onSubmit={(event) => {
           event.preventDefault();
           void form.handleSubmit();
         }}>
@@ -83,7 +85,7 @@ export function AuthForm({ verificationError, locale }: {
               <TextField name={field.name} value={field.state.value} onChange={field.handleChange}
                 isInvalid={field.state.meta.errors.length > 0} isRequired>
                 <Label>{text.identifier}</Label>
-                <Input className="min-h-12" inputMode="email" autoComplete="username"
+                <Input className="min-h-12 text-base sm:text-sm" inputMode="email" autoComplete="username"
                   autoCapitalize="none" spellCheck={false} maxLength={254} />
                 <Description className="text-foreground">{text.identifierHint}</Description>
                 <FieldError>{text.identifierError}</FieldError>
@@ -96,7 +98,7 @@ export function AuthForm({ verificationError, locale }: {
                 isInvalid={field.state.meta.errors.length > 0} isRequired>
                 <Label>{text.password}</Label>
                 <InputGroup className="min-h-12">
-                  <InputGroup.Input className="min-w-0" autoComplete="current-password"
+                  <InputGroup.Input className="min-w-0 text-base sm:text-sm" autoComplete="current-password"
                     spellCheck={false} autoCapitalize="none" />
                   <InputGroup.Suffix className="shrink-0 border-s-0 px-0.5">
                     <Button type="button" variant="ghost" isIconOnly className="size-11 text-foreground"

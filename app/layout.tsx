@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Providers } from "./providers";
+import { getLocale } from "@/lib/i18n/server";
 import { OfflineNotice } from "./components/offline-notice";
 import "./globals.css";
 
@@ -8,12 +8,13 @@ export const metadata: Metadata = {
   description: "SchoolSoft organization workspace",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const locale = await getLocale();
   return (
-    <html lang="en" className="antialiased">
+    <html lang={locale} className="antialiased">
       <body>
         <OfflineNotice />
-        <Providers>{children}</Providers>
+        {children}
       </body>
     </html>
   );
