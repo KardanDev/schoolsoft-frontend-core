@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatNumber, messages, resolveLocale } from "./index";
+import { formatDate, formatNumber, formatSchoolRole, messages, resolveLocale } from "./index";
 
 describe("launch locales", () => {
   it("accepts the approved locales and falls back to English", () => {
@@ -20,5 +20,11 @@ describe("launch locales", () => {
     expect(formatDate(day, "pt-PT")).toBe("8 de dezembro de 2026");
     expect(formatNumber(2.5, "en")).toBe("2.5");
     expect(formatNumber(2.5, "pt-PT")).toBe("2,5");
+  });
+
+  it("localizes known school roles and preserves roles introduced by the API", () => {
+    expect(formatSchoolRole("principal", "en")).toBe("Principal");
+    expect(formatSchoolRole("principal", "pt-PT")).toBe("Diretor");
+    expect(formatSchoolRole("teacher", "pt-PT")).toBe("teacher");
   });
 });
