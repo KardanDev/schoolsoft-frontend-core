@@ -37,6 +37,10 @@ pnpm test:e2e
 
 The `browser` job performs the same test on pull requests, using backend `dev` for dev builds, the matching backend release branch for release PRs, and `main` for production. For coordinated work, run **Web CI and Vercel** manually, select the web branch, and set the optional `backend_ref` to the API branch or commit. Use the browser job summary to confirm both commit SHAs. A run with an explicit API ref is a compatibility check. A push to `dev` can deploy only to dev. A push to `main` can deploy production. [Web workflow](.github/workflows/ci-cd.yml)
 
+### Measure mobile sign-in
+
+Run `node scripts/measure-sign-in.mjs https://schoolsoft-dev.vercel.app 5` after installing Chromium with Playwright. For a local comparison, give it the URL of a running production build. Each sample uses a fresh browser context and a disabled browser cache at 390 × 844, 1.6 Mbps down, 768 kbps up and 300 ms latency. The budget is below 3 seconds median Largest Contentful Paint (LCP) in both English and European Portuguese. The script also reports full load time and transferred JavaScript. Keep individual samples when reporting cold server outliers.
+
 ## Preview a task
 
 Merge the issue branch into `dev` locally and push the resulting integration commit. That push deploys the preview after CI. Open the review PR from the original issue branch to `release/phase-1a`. Keep independent preview work out of the release by promoting individual task PRs.

@@ -38,9 +38,11 @@ async function listen(server: Server) {
 
 test("localizes server and workspace states when the upstream API fails", async ({ browser }) => {
   let recovered = false;
+  let workspaceRequests = 0;
   const api = createServer((request, response) => {
     response.setHeader("Content-Type", "application/json");
     if (request.url === "/v1/workspace") {
+      workspaceRequests++;
       response.end(JSON.stringify({
         viewer: { id: "fixture-user", name: "Synthetic Tester", email: "fixture@example.com" },
         organizations: [],
@@ -76,6 +78,19 @@ test("localizes server and workspace states when the upstream API fails", async 
     await expect.poll(async () => (await fetch(origin).catch(() => null))?.status, { timeout: 15_000 }).toBe(200);
     await context.addCookies([{ name: "schoolsoft-locale", url: origin, value: "pt-PT" }]);
     const page = await context.newPage();
+    await page.goto(origin);
+    await expect(page.getByRole("heading", { name: "Iniciar sessão" })).toBeVisible();
+    expect(workspaceRequests).toBe(0);
+    await expect(page.locator("form")).toHaveAttribute("method", "post");
+    await page.getByRole("textbox", { name: "Identificador de acesso" }).fill("fixture@example.com");
+    await page.getByLabel("Palavra-passe", { exact: true }).fill("browser-sign-in-password");
+    await page.getByRole("button", { name: "Iniciar sessão" }).click();
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+      "O SchoolSoft está temporariamente indisponível. Tente novamente dentro de momentos.",
+    );
+    await expect(page.getByText("Internal fixture detail")).toHaveCount(0);
+
+    await context.addCookies([{ name: "schoolsoft.session_token", url: origin, value: "fixture-session" }]);
     await page.goto(origin);
     await expect(page.getByText("As suas organizações aparecem aqui quando criar uma ou aderir a uma.")).toBeVisible();
 

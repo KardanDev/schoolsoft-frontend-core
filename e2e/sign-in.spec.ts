@@ -59,6 +59,7 @@ for (const copy of cases) {
     await page.setViewportSize({ width: 360, height: 800 });
     await context.addCookies([{ name: "schoolsoft-locale", url: baseURL!, value: copy.locale }]);
     await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("lang", copy.locale);
     const signIn = page.getByRole("button", { name: copy.signIn, exact: true });
     const identifier = page.getByRole("textbox", { name: copy.id });
     const password = page.getByLabel(copy.password, { exact: true });
