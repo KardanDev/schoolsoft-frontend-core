@@ -40,7 +40,9 @@ export function Dashboard({ initialOverview, userId, locale, scope }: {
   const delivery = result && "delivery" in result ? result.delivery : undefined;
   const text = messages[locale].states;
   const deniedStatus = query.error instanceof OverviewRequestError ? query.error.status : undefined;
-  const roleLabel = school && (role === "owner" || role === "admin" || role === "member") ? school.roles[role] : role;
+  const roleLabel = school && (role === "owner" || role === "admin" || role === "member" || role === "principal")
+    ? school.roles[role]
+    : role;
 
   if (deniedStatus === 401 || deniedStatus === 403 || deniedStatus === 404) {
     return (

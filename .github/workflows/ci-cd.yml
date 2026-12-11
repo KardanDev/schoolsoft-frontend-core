@@ -61,7 +61,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ${{ vars.SCHOOLSOFT_BACKEND_REPOSITORY }}
-          ref: ${{ inputs.backend_ref || (github.ref_name == 'dev' && 'dev') || (github.head_ref == 'sch-87/school-portal-routing' && 'ae3e607748e54549947f9b605b9a45903dfc4f5c') || (github.head_ref == 'sch-86/disable-public-signup' && 'sch-90/backoffice-access') || (startsWith(github.base_ref, 'release/') && github.base_ref) || (startsWith(github.base_ref, 'sch-') && 'release/phase-1a') || vars.SCHOOLSOFT_BACKEND_REF || 'main' }}
+          ref: ${{ inputs.backend_ref || (github.ref_name == 'dev' && 'dev') || (github.head_ref == 'sch-86/principal-activation' && 'fe885a7808b61d57bd3ca123e5297dfe8a1e376f') || (github.head_ref == 'sch-87/school-portal-routing' && 'ae3e607748e54549947f9b605b9a45903dfc4f5c') || (github.head_ref == 'sch-86/disable-public-signup' && 'sch-90/backoffice-access') || (startsWith(github.base_ref, 'release/') && github.base_ref) || (startsWith(github.base_ref, 'sch-') && 'release/phase-1a') || vars.SCHOOLSOFT_BACKEND_REF || 'main' }}
           token: ${{ secrets.SCHOOLSOFT_BACKEND_READ_TOKEN || github.token }}
           path: backend
           persist-credentials: false
