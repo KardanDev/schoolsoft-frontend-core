@@ -21,12 +21,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
     );
   }
 
+  const canRegisterOrganization = !workspace.organizations.some(({ role }) => role === "principal");
   return (
     <>
       <WorkspaceHeader name={workspace.viewer.name} />
       <main data-locale={locale} className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
         <h1 className="text-3xl font-semibold tracking-tight">Organizations</h1>
-        <p className="mt-2 text-sm text-muted">Open an organization or create a new workspace.</p>
+        <p className="mt-2 text-sm text-muted">{canRegisterOrganization ? "Open an organization or create a new workspace." : "Open your school workspace."}</p>
         <div className="mt-8 grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
           <Card className="p-5">
             <Card.Header>
@@ -54,13 +55,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
               )}
             </Card.Content>
           </Card>
-          <Card className="p-5">
+          {canRegisterOrganization && <Card className="p-5">
             <Card.Header>
               <Card.Title>Create an organization</Card.Title>
               <Card.Description>The slug becomes part of its dashboard URL.</Card.Description>
             </Card.Header>
             <Card.Content><OrganizationForm /></Card.Content>
-          </Card>
+          </Card>}
         </div>
       </main>
     </>

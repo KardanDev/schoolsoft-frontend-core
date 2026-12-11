@@ -60,5 +60,25 @@ export const credentialsSchema = z.object({
   password: z.string().min(12).max(128),
 });
 
+export const principalActivationInput = z.strictObject({
+  token: z.string().length(43).regex(/^[A-Za-z0-9_-]+$/),
+  name: z.string().trim().min(2).max(100),
+  password: credentialsSchema.shape.password,
+});
+
+export function principalActivationSchoolPath(value: unknown, origin: string) {
+  if (typeof value !== "string") return;
+  try {
+    const url = new URL(value);
+    const subdomain = url.pathname.startsWith("/s/") ? url.pathname.slice(3) : "";
+    if (url.origin === origin && !url.username && !url.password && !url.search && !url.hash &&
+      schoolSubdomainSchema.safeParse(subdomain).success) {
+      return `/s/${subdomain}`;
+    }
+  } catch {
+    return;
+  }
+}
+
 export const overviewKey = (userId: string, slug: string) =>
   ["workspace", userId, "organization", slug, "overview"] as const;
