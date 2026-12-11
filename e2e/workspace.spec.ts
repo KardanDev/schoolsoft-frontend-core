@@ -1,11 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const password = "browser-test-password-123!";
 
-async function signInSeededUser(page: Page, email: string) {
+function seedUser(email: string) {
   execFileSync(process.execPath, ["dist/dev/seed.js"], {
     cwd: resolve(process.env.SCHOOLSOFT_BACKEND_PATH ?? "../backend"),
     env: {
@@ -22,10 +23,18 @@ async function signInSeededUser(page: Page, email: string) {
     },
     stdio: "pipe",
   });
+}
+
+async function signIn(page: Page, email: string, portuguese = false) {
+  await page.getByLabel(portuguese ? "Identificador de acesso" : "Sign-in ID").fill(email);
+  await page.getByLabel(portuguese ? "Palavra-passe" : "Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: portuguese ? "Iniciar sessão" : "Sign in", exact: true }).click();
+}
+
+async function signInSeededUser(page: Page, email: string) {
+  seedUser(email);
   await page.goto("/");
-  await page.getByLabel("Sign-in ID").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await signIn(page, email);
   await expect(page.getByRole("heading", { name: "Organizations", exact: true })).toBeVisible();
 }
 
@@ -58,10 +67,13 @@ test("signs in, switches organizations, refreshes overview and previews a notifi
   await createOrganization(page, "South School", `south-${id}`);
   await page.getByRole("link", { name: "All organizations" }).click();
   await page.getByRole("link", { name: /North School/ }).click();
+  await expect(page).toHaveURL(`/s/north-${id}`);
   await expect(page.getByRole("heading", { name: "North School" })).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page).toHaveURL(`/s/north-${id}`);
+  await page.goto("/");
   for (const rememberMe of [false, true]) {
     await page.getByLabel("Sign-in ID").fill(email);
     await page.getByLabel("Password", { exact: true }).fill(password);
@@ -94,10 +106,70 @@ test("keeps a signed-in user out of another organization's page and API", async 
     await expect(stranger.getByRole("heading", { name: "Sign in" })).toBeVisible();
     await signInSeededUser(stranger, `outsider-${id}@example.com`);
     expect((await stranger.request.get(`/api/organizations/${slug}/overview`)).status()).toBe(404);
+    expect((await stranger.request.get(`/api/schools/${slug}/overview`)).status()).toBe(404);
+    expect((await stranger.goto(`/s/${slug}`))?.status()).toBe(403);
+    await expect(stranger.getByRole("heading", { name: "Access denied" })).toBeVisible();
     await stranger.goto(`/org/${slug}`);
     await expect(stranger.getByRole("heading", { name: "Organization unavailable" })).toBeVisible();
     await expect(stranger.getByText("Private School", { exact: true })).toHaveCount(0);
   } finally {
     await other.close();
+  }
+});
+
+test("resolves two local school hosts and the shared school link without mixing portal sessions", async ({ page, browser, baseURL }) => {
+  const id = randomUUID().slice(0, 12);
+  const north = `north-${id}`;
+  const south = `south-${id}`;
+  const owner = `portal-${id}@example.test`;
+  const host = (slug: string) => new URL(baseURL!).origin.replace("localhost", `${slug}.localhost`);
+  await signInSeededUser(page, owner);
+  await createOrganization(page, "North School", north);
+  await page.getByRole("link", { name: "All organizations" }).click();
+  await createOrganization(page, "South School", south);
+
+  const portal = await browser.newContext({ viewport: { width: 320, height: 760 } });
+  try {
+    const school = await portal.newPage();
+    await portal.addCookies([{ name: "schoolsoft-locale", value: "pt-PT", url: host(north) }]);
+    await school.goto(host(north));
+    await expect(school.getByRole("heading", { name: "Iniciar sessão" })).toBeVisible();
+    await expect(school.getByText("North School", { exact: true })).toBeVisible();
+    expect(await school.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const audit = await new AxeBuilder({ page: school }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    expect(audit.violations.map(({ id }) => id)).toEqual([]);
+    await signIn(school, owner, true);
+    await expect(school.getByRole("heading", { name: "North School" })).toBeVisible();
+    await expect(school).toHaveURL(`${host(north)}/`);
+    await expect(school.getByText("Proprietário", { exact: true })).toBeVisible();
+    await school.reload();
+    await expect(school.getByRole("heading", { name: "North School" })).toBeVisible();
+    const dashboardAudit = await new AxeBuilder({ page: school }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    expect(dashboardAudit.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual([]);
+    const refresh = school.waitForResponse(`**/api/schools/${north}/overview`);
+    await school.getByRole("button", { name: "Atualizar visão geral" }).click();
+    expect((await refresh).ok()).toBe(true);
+    await school.getByRole("button", { name: "Enviar e-mail de teste" }).click();
+    await expect(school.getByRole("status")).toContainText("Pré-visualização concluída.");
+    expect((await school.request.get(`${host(north)}/api/schools/${south}/overview`)).status()).toBe(404);
+    expect((await school.goto(`${host(north)}/s/${south}`))?.status()).toBe(404);
+
+    await school.goto(host(south));
+    await expect(school.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(school.getByText("South School", { exact: true })).toBeVisible();
+    expect((await school.goto(host(`unknown-${id}`)))?.status()).toBe(404);
+    await expect(school.getByRole("heading", { name: "School unavailable" })).toBeVisible();
+    await school.getByRole("link", { name: "Return to SchoolSoft" }).click();
+    await expect(school.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await school.goto(`${baseURL}/s/${south}`);
+    await expect(school.getByText("South School", { exact: true })).toBeVisible();
+    await school.getByRole("link", { name: "Forgot password?" }).click();
+    await school.getByRole("link", { name: "Back to sign in" }).click();
+    await expect(school).toHaveURL(`${baseURL}/s/${south}`);
+    await school.setViewportSize({ width: 1366, height: 860 });
+    await signIn(school, owner);
+    await expect(school.getByRole("heading", { name: "South School" })).toBeVisible();
+  } finally {
+    await portal.close();
   }
 });

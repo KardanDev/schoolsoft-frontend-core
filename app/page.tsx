@@ -1,20 +1,17 @@
 import { Card, Chip } from "@heroui/react";
 import { ArrowRight, Building2 } from "lucide-react";
 import Link from "next/link";
-import { cookies } from "next/headers";
 import { messages } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n/server";
-import { getWorkspace } from "@/lib/server-api";
+import { getWorkspace, hasSessionCookie } from "@/lib/server-api";
 import { AuthForm } from "./components/auth-form";
 import { AuthScreen } from "./components/auth-screen";
 import { OrganizationForm } from "./components/organization-form";
 import { WorkspaceHeader } from "./components/workspace-header";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const [cookieStore, locale] = await Promise.all([cookies(), getLocale()]);
-  const hasSessionCookie = cookieStore.get("schoolsoft.session_token")?.value ||
-    cookieStore.get("__Secure-schoolsoft.session_token")?.value;
-  const workspace = hasSessionCookie ? await getWorkspace() : null;
+  const [hasSession, locale] = await Promise.all([hasSessionCookie(), getLocale()]);
+  const workspace = hasSession ? await getWorkspace() : null;
   if (!workspace?.viewer) {
     return (
       <AuthScreen locale={locale}>
@@ -44,7 +41,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
                 <ul className="divide-y divide-border">
                   {workspace.organizations.map((organization) => (
                     <li key={organization.id}>
-                      <Link href={`/org/${organization.slug}`}
+                      <Link href={organization.schoolSubdomain ? `/s/${organization.schoolSubdomain}` : `/org/${organization.slug}`}
                         className="flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-default">
                         <Building2 size={18} className="shrink-0 text-muted" aria-hidden="true" />
                         <span className="min-w-0 flex-1 wrap-break-word font-medium">{organization.name}</span>

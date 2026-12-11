@@ -1,6 +1,6 @@
 import "server-only";
 import { isIP } from "node:net";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { workspaceSchema } from "./contracts";
 
@@ -25,6 +25,12 @@ export function authCookies(cookieHeader: string | null) {
   return cookieHeader?.split(";").map((cookie) => cookie.trim())
     .filter((cookie) => /^(?:__Secure-)?schoolsoft\.[a-zA-Z0-9_.-]+=/.test(cookie))
     .join("; ");
+}
+
+export async function hasSessionCookie() {
+  const cookieStore = await cookies();
+  return Boolean(cookieStore.get("schoolsoft.session_token")?.value ||
+    cookieStore.get("__Secure-schoolsoft.session_token")?.value);
 }
 
 export async function backend(
