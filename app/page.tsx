@@ -1,6 +1,7 @@
 import { Card, Chip } from "@heroui/react";
 import { ArrowRight, Building2 } from "lucide-react";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { messages } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n/server";
 import { getWorkspace } from "@/lib/server-api";
@@ -10,8 +11,11 @@ import { OrganizationForm } from "./components/organization-form";
 import { WorkspaceHeader } from "./components/workspace-header";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const [workspace, locale] = await Promise.all([getWorkspace(), getLocale()]);
-  if (workspace.viewer === null) {
+  const [cookieStore, locale] = await Promise.all([cookies(), getLocale()]);
+  const hasSessionCookie = cookieStore.get("schoolsoft.session_token")?.value ||
+    cookieStore.get("__Secure-schoolsoft.session_token")?.value;
+  const workspace = hasSessionCookie ? await getWorkspace() : null;
+  if (!workspace?.viewer) {
     return (
       <AuthScreen locale={locale}>
         <AuthForm locale={locale}
