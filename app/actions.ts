@@ -1,11 +1,13 @@
 "use server";
 
 import { z } from "zod";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { actionClient } from "@/lib/action-client";
-import { deliverySchema, organizationInput, organizationSchema, slugSchema } from "@/lib/contracts";
-import { localeCookie, locales } from "@/lib/i18n";
+import { dashboardPath, dashboardScopeSchema, deliverySchema, organizationInput, organizationSchema } from "@/lib/contracts";
+import { localeCookie, locales, messages } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n/server";
 import { backend } from "@/lib/server-api";
+import { schoolHost } from "@/lib/school-site";
 
 export const setLanguage = actionClient.inputSchema(z.object({ locale: z.enum(locales) })).action(async ({ parsedInput }) => {
   (await cookies()).set(localeCookie, parsedInput.locale, {
@@ -35,14 +37,20 @@ export const createOrganization = actionClient.inputSchema(organizationInput).ac
   throw new Error("The API could not create the organization");
 });
 
-export const sendTestEmail = actionClient.inputSchema(z.object({ slug: slugSchema })).action(async ({ parsedInput }) => {
-  const response = await backend(`/v1/organizations/${parsedInput.slug}/notifications/test`, {
+export const sendTestEmail = actionClient.inputSchema(dashboardScopeSchema).action(async ({ parsedInput }) => {
+  const host = schoolHost((await headers()).get("host"));
+  const copy = parsedInput.kind === "school" ? messages[await getLocale()].school : undefined;
+  if (host && (parsedInput.kind !== "school" || host.subdomain !== parsedInput.slug)) {
+    return { error: (copy ?? messages.en.school).notificationDenied };
+  }
+  const response = await backend(`/v1${dashboardPath(parsedInput)}/notifications/test`, {
     method: "POST",
   });
   if (response.ok) return deliverySchema.parse(await response.json());
   if ([401, 403, 404].includes(response.status)) {
-    return { error: "You no longer have access to send email for this organization." };
+    return { error: copy?.notificationDenied ?? "You no longer have access to send email for this organization." };
   }
-  if (response.status === 429) return { error: "Wait a minute before sending another email." };
+  if (response.status === 429) return { error: copy?.notificationRateLimited ?? "Wait a minute before sending another email." };
+  if (copy) return { error: copy.notificationError };
   throw new Error("The API could not send the notification");
 });

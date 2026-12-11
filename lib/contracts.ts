@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isSchoolLabel } from "./school-site";
 
 export const slugSchema = z.string().min(3).max(50).regex(
   /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
@@ -22,6 +23,22 @@ export const overviewSchema = z.object({
   canSendNotification: z.boolean(),
 });
 export type Overview = z.infer<typeof overviewSchema>;
+export const schoolSubdomainSchema = z.string().refine(isSchoolLabel);
+export const schoolSummarySchema = z.object({ name: z.string(), subdomain: schoolSubdomainSchema });
+export const schoolOverviewSchema = overviewSchema.extend({
+  organization: organizationSchema.extend({ slug: z.string() }),
+  viewer: z.object({ id: z.string(), name: z.string() }),
+});
+
+export const dashboardScopeSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("organization"), slug: slugSchema }),
+  z.object({ kind: z.literal("school"), slug: schoolSubdomainSchema }),
+]);
+export type DashboardScope = z.infer<typeof dashboardScopeSchema>;
+
+export function dashboardPath({ kind, slug }: DashboardScope) {
+  return kind === "school" ? `/schools/${slug}` : `/organizations/${slug}`;
+}
 
 export const workspaceSchema = z.union([
   z.object({
@@ -29,7 +46,10 @@ export const workspaceSchema = z.union([
   }),
   z.object({
     viewer: z.object({ id: z.string(), name: z.string(), email: z.email() }),
-    organizations: z.array(organizationSchema.extend({ role: z.string() })),
+    organizations: z.array(organizationSchema.extend({
+      role: z.string(),
+      schoolSubdomain: schoolSubdomainSchema.optional(),
+    })),
   }),
 ]);
 

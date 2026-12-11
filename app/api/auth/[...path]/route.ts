@@ -1,4 +1,5 @@
 import { allowedAuthPath, authRedirect } from "@/lib/auth-proxy-policy";
+import { schoolHost } from "@/lib/school-site";
 import { backend, webOrigin } from "@/lib/server-api";
 
 const privateResponse = { "cache-control": "private, no-store" };
@@ -9,13 +10,21 @@ async function forward(method: "GET" | "POST", request: Request, context: Contex
   if (!route) return new Response(null, { status: 404, headers: privateResponse });
 
   const origin = webOrigin();
-  if (method === "POST" && request.headers.get("origin") !== origin) {
+  const school = schoolHost(request.headers.get("host"), origin);
+  const requestOrigin = school?.origin ?? origin;
+  if (method === "POST" && request.headers.get("origin") !== requestOrigin) {
     return new Response(null, { status: 403, headers: privateResponse });
   }
 
   const body = method === "POST" ? await request.text() : undefined;
   if (body && new TextEncoder().encode(body).length > 32_768) {
     return new Response(null, { status: 413, headers: privateResponse });
+  }
+  if (school && route === "sign-in/email") {
+    const summary = await backend(`/v1/schools/${school.subdomain}`, { incoming: request.headers });
+    if (!summary.ok) {
+      return new Response(null, { status: summary.status, headers: privateResponse });
+    }
   }
   const search = method === "GET" ? new URL(request.url).search : "";
   const upstream = await backend(`/api/auth/${route}${search}`, {

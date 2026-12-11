@@ -15,7 +15,11 @@ pnpm install --frozen-lockfile
 pnpm dev:workspace
 ~~~
 
-Open `http://localhost:3000`. Local email preview lets you verify the dashboard without sending mail. Use workspace URLs such as `/org/<slug>` for tenant navigation.
+Open `http://localhost:3000`. Local email preview lets you verify the dashboard without sending mail.
+
+The registered school link works at `/s/<subdomain>` on the shared host and at `<subdomain>.localhost:3000` locally. Use the school link from the workspace once you create or seed an organization. Subdomain sessions are scoped to the host where you sign in. Existing `/org/<slug>` links continue on the shared host.
+
+The hosted preview uses paths on the default Vercel host. Configure `SCHOOL_PORTAL_DOMAIN` only after an owned wildcard domain is attached to the project and `WEB_ORIGIN` belongs to that domain. Keep the Vercel and Cloud Run gateway configuration in sync for that environment.
 
 ## Verify the change
 
