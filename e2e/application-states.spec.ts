@@ -92,7 +92,7 @@ test("localizes server and workspace states when the upstream API fails", async 
 
     await context.addCookies([{ name: "schoolsoft.session_token", url: origin, value: "fixture-session" }]);
     await page.goto(origin);
-    await expect(page.getByText("As suas organizações aparecem aqui quando criar uma ou aderir a uma.")).toBeVisible();
+    await expect(page.getByText("As suas escolas aparecem aqui quando tiver acesso.")).toBeVisible();
 
     expect((await page.goto(`${origin}/org/access-denied`))?.status()).toBe(403);
     await expect(page.getByRole("heading", { name: "Acesso negado" })).toBeVisible();
@@ -130,7 +130,7 @@ test("localizes server and workspace states when the upstream API fails", async 
     await refreshed;
     const workspace = page.getByRole("main");
     await expect(workspace.getByRole("alert")).toHaveCount(0);
-    await expect(workspace.getByText("Organization member", { exact: true })).toBeVisible();
+    await expect(workspace.getByText("Membro da organização", { exact: true })).toBeVisible();
 
     await page.route(overview, (route) => route.fulfill({ status: 403 }));
     await refresh.click();

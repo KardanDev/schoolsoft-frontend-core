@@ -5,6 +5,10 @@ body {
   min-height: 100dvh;
 }
 
+.workspace-shell {
+  --muted: color-mix(in srgb, var(--foreground) 72%, var(--background));
+}
+
 .auth-screen {
   --border-width-field: 1px;
   --field-border: color-mix(in srgb, var(--foreground) 50%, var(--field-background, var(--default)));

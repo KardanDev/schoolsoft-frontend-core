@@ -5,10 +5,10 @@ import { StatusPage } from "../../components/status-page";
 
 export default async function OrganizationNotFound() {
   const locale = await getLocale();
-  const text = messages[locale].states;
+  const { states: text, workspace } = messages[locale];
   return (
     <StatusPage locale={locale} title={text.organizationMissing} description={text.organizationMissingDetails}>
-      <Link href="/" className="font-medium text-foreground underline underline-offset-4">{text.allOrganizations}</Link>
+      <Link href="/" className="font-medium text-foreground underline underline-offset-4">{workspace.allSchools}</Link>
     </StatusPage>
   );
 }

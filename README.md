@@ -21,9 +21,11 @@ Use the same release or dev branch in both checkouts if you are testing work in 
 
 For a custom configuration, run the [API setup](https://github.com/KardanDev/schoolsoft-backend#run-locally) and `pnpm dev` separately. Copy [.env.example](.env.example) to `.env.local` and match `WEB_ORIGIN` and the optional gateway key to the API.
 
-Open `http://localhost:3000`. Sign in with the email identifier of an existing account. For local use, [seed an account in the API database](https://github.com/KardanDev/schoolsoft-backend#seed-local-accounts). Open its organization at `/org/<slug>` and use **All organizations** to switch workspaces.
+Open `http://localhost:3000`. Sign in with the email identifier of an existing account. For local use, [seed an account in the API database](https://github.com/KardanDev/schoolsoft-backend#seed-local-accounts). Open a school from **All schools**, its `/s/<subdomain>` link, or its local school hostname when configured.
 
 Browser requests use the same web origin. Next.js forwards only the used auth routes, keeps the session cookie HTTP-only, and calls the API from the server. The organization dashboard renders from a private server request. Its browser refresh uses a query key scoped by the account and tenant. The underlying API checks the current role on every write.
+
+The shared `WorkspaceShell` supplies the desktop sidebar, mobile navigation, account controls and language selector. Render it after the server authorizes the workspace, and add navigation destinations as their protected routes become available. Keep account and school context separate so links also work on school hostnames.
 
 ## Component reference
 
